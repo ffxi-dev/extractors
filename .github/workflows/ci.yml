@@ -13,8 +13,8 @@ concurrency:
 
 jobs:
   test:
-    # lsb's runners while the repository is private; they refuse public repositories, which GitHub's run free.
-    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","lsb"]') || 'ubuntu-latest' }}
+    # the org's ffxi-k8s runners (home-lab cluster) while the repository is private; they refuse public repositories, which GitHub's run free.
+    runs-on: ${{ github.event.repository.private && 'ffxi-k8s' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
       - run: docker build --progress plain -t extractors-test:${{ github.sha }} .
