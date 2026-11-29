@@ -2,7 +2,7 @@
 
 use super::*;
 use xc_core::V;
-use xc_core::testing::{Drive, MOB, MapFields, PLAYER, drive};
+use xc_core::testing::{Drive, MOB, MapFields, PLAYER, STRANGER, drive};
 
 const INV: i64 = 0;
 const SATCHEL: i64 = 5;
@@ -82,6 +82,25 @@ fn an_item_taken_back_out_of_the_recycle_bin_is_not_obtained() {
         (9000, put(INV, 1, 4098, 5)), // taken back
     ]);
     assert_eq!(rows, []);
+}
+
+#[test]
+fn another_characters_containers_are_a_baseline_not_gains() {
+    // oTiDLnLvgCnO: a PacketViewer capture holds two characters' sessions back to back. The second's
+    // inventory landed on the first's slots and 390 items read as obtained from the events under way.
+    let other = MapFields::new().int("UniqueNo", STRANGER);
+    let zone_in = MapFields::new().int("ZoneNo", 0x0A4).int("PosHead.UniqueNo", STRANGER);
+    let rows = obtained(vec![
+        (5000, (0x037, other)),
+        (5000, put(INV, 1, 2861, 1)),  // lands on the first character's wind crystals
+        (5000, put(INV, 9, 13014, 1)), // and on an empty slot of its synced inventory
+        (10_000, (0x00A, zone_in)),
+        (10_000, put(INV, 1, 2861, 1)),
+        (10_000, put(INV, 9, 13014, 1)),
+        (10_000, synced(1)),
+        (15_000, put(INV, 2, 1050, 1)), // then it picks an item up
+    ]);
+    assert_eq!(rows, [got(15, 1050, 1, false, None)]);
 }
 
 #[test]

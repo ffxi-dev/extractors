@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use xc_core::extract::{Extractor, Meta, Out, Table, Ty::*};
 use xc_core::{C2S, Decoded, Fields, Packet, S2C, World, row};
-use xc_link::{Kind, Link, Resent, Start, kind};
+use xc_link::{Kind, Link, Recorder, Resent, Start, kind};
 
 /// Mission and quest log ports (0x056), as missiontrack reads them.
 fn current(port: i64) -> Option<&'static str> {
@@ -110,7 +110,7 @@ pub fn log_changes(port: Option<i64>, old: &[i64; 8], new: &[i64; 8], mut emit: 
 
 pub static META: Meta = Meta {
     name: "events",
-    version: 3,
+    version: 4,
     reads: &[
         (S2C, 0x032),
         (S2C, 0x033),
@@ -205,6 +205,7 @@ pub struct Events {
     resent: Resent,
     /// Port -> its last list.
     ports: HashMap<Option<i64>, [i64; 8]>,
+    recorder: Recorder,
 }
 
 impl Extractor for Events {
@@ -213,6 +214,12 @@ impl Extractor for Events {
     }
 
     fn packet(&mut self, p: &Packet, f: &Decoded, world: &World, out: &mut Out) {
+        if self.recorder.changed(world) {
+            // Another character's session: its logs diff against nothing, as a capture's first do.
+            self.ports.clear();
+            self.link = Link::default();
+            self.resent = Resent::default();
+        }
         let key = p.key();
         if key == (S2C, 0x00A) {
             self.link.end();

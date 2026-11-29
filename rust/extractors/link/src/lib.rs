@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use xc_core::{C2S, Fields, Packet, S2C};
+use xc_core::{C2S, Fields, Packet, S2C, World};
 
 /// What an event packet is: KINDS's values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,6 +141,22 @@ impl Resent {
     }
 }
 
+/// The character a unit's state belongs to. A capture can hold two characters' sessions back to back (a
+/// PacketViewer import concatenates logs: oTiDLnLvgCnO); when the second begins, the first's containers,
+/// key item tables, and logs are no baseline for it, so the unit starts over.
+#[derive(Default, Debug)]
+pub struct Recorder(Option<i64>);
+
+impl Recorder {
+    /// True when the packets name a different character than the one the state was built from.
+    pub fn changed(&mut self, world: &World) -> bool {
+        let Some(c) = world.character_id.filter(|&c| c != 0) else { return false };
+        let changed = self.0.is_some_and(|was| was != c);
+        self.0 = Some(c);
+        changed
+    }
+}
+
 /// Event packets as bytes, for events' and keyitems' tests: tests/progress/test_events.py's builders.
 pub mod packets {
     use xc_core::{C2S, S2C};
@@ -212,12 +228,22 @@ pub mod packets {
 
     /// s2c 0x02A, as an NPC's "Obtained key item" sends it.
     pub fn message(num: u32) -> Raw {
-        pkt(S2C, 0x02A, 32, &[le(&[NPC, num, 0, 0, 0]), le16(&[100, 6396])].concat())
+        message_from(NPC, num)
+    }
+
+    /// s2c 0x02A from any speaker: the character speaks of its own key items too.
+    pub fn message_from(uid: u32, num: u32) -> Raw {
+        pkt(S2C, 0x02A, 32, &[le(&[uid, num, 0, 0, 0]), le16(&[100, 6396])].concat())
     }
 
     /// s2c 0x00A that plays no event.
     pub fn zone_in() -> Raw {
-        pkt(S2C, 0x00A, 260, &le(&[PLAYER as u32]))
+        zone_in_as(PLAYER as u32)
+    }
+
+    /// s2c 0x00A of another character: a second session's log in the same capture.
+    pub fn zone_in_as(uid: u32) -> Raw {
+        pkt(S2C, 0x00A, 260, &le(&[uid]))
     }
 
     /// c2s 0x015, XiPackets' order x, z, y.

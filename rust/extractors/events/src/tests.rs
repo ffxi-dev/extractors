@@ -63,6 +63,21 @@ fn a_quest_completed() {
 }
 
 #[test]
+fn another_characters_logs_are_a_baseline() {
+    // oTiDLnLvgCnO: a PacketViewer capture holds two characters' sessions back to back. The second's
+    // quest logs landed on the first's ports and 883 changes read as its.
+    let out = run(vec![
+        (0, log(0x98, [0; 8])),
+        (60_000, zone_in_as(PLAYER as u32 + 2)),
+        (61_000, log(0x98, [7, 0, 0, 0, 0, 0, 0, 0])),
+        (120_000, log(0x98, [7, 1, 0, 0, 0, 0, 0, 0])),
+    ]);
+    let r = out.rows("log_changes");
+    assert_eq!(r.len(), 1);
+    assert_eq!((r.get(0, "id"), r.get(0, "action")), (V::Int(32), s("completed")));
+}
+
+#[test]
 fn main_mission_progress() {
     let out = run(vec![(0, log(0xFFFF, [1, 5, 0, 0, 0, 0, 0, 0])), (1, log(0xFFFF, [1, 6, 0, 0, 0, 0, 0, 0]))]);
     let r = out.rows("log_changes");

@@ -64,6 +64,20 @@ The names load SHALL keep, for each release, each spell's jobs and the level eac
 - **WHEN** a release lists Protect at WHM 7, RDM 7, and PLD 10
 - **THEN** spell_jobs has those three rows for it
 
+### Requirement: A second character's session starts its units over
+A capture can hold two characters' sessions back to back: a PacketViewer import concatenates logs. When the packets name a different character (0x00A's or 0x037's UniqueNo), the obtained, keyitems, and events units SHALL drop the state they kept of the first: the second's containers, key item tables, and quest logs are its starting state, not gains, losses, or changes.
+
+#### Scenario: oTiDLnLvgCnO's seam
+- **WHEN** Damisha's session follows Mystore's and her inventory, key item tables, and quest logs arrive
+- **THEN** no obtained, keyitems, or log_changes rows come from the difference against Mystore's state
+
+### Requirement: Only an NPC's message marks a first-list key item gained
+A key item in the first 0x055 list of its table SHALL count as gained only when the event under way has a 0x02A message from an NPC (UniqueNo 0x1000000 or higher) naming it. A message the character speaks only names a key item it already holds.
+
+#### Scenario: The GPS crystal's stars
+- **WHEN** the character's own message "1 star on your GPS crystal has come aglow" (oTiDLnLvgCnO packet 198) names key item 2398 during the Mog Garden zone-in event, and the first table 4 list holds it
+- **THEN** no gained row comes from it
+
 ### Requirement: A capture's finds count only what it fought, checked, or scanned
 capture_finds SHALL hold one row per capture and thing it showed, for vault's capture points (`add-capture-points`): a mob only when the capture fought it, checked it, or widescanned it; and one row per fight for each claimed kill, its auto-attack rounds, and each TP move with a ready time on a capture with millisecond times.
 

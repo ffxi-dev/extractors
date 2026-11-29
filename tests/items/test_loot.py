@@ -142,6 +142,20 @@ def test_an_item_taken_back_out_of_the_recycle_bin_is_not_obtained():
     assert got == []
 
 
+def test_another_characters_containers_are_a_baseline_not_gains():
+    """oTiDLnLvgCnO: a PacketViewer capture holds two characters' sessions back to back. The second's
+    inventory landed on the first's slots and 390 items read as obtained from the events under way."""
+    got = obtained(
+        (5000, (0x037, {"UniqueNo": STRANGER})),
+        (5000, put_slot(INV, 1, 2861, 1)), (5000, put_slot(INV, 9, 13014, 1)),
+        (10_000, (0x00A, {"ZoneNo": 0x0A4, "PosHead.UniqueNo": STRANGER})),
+        (10_000, put_slot(INV, 1, 2861, 1)), (10_000, put_slot(INV, 9, 13014, 1)),
+        (10_000, (0x01D, {"Flags": 1})),
+        (15_000, put_slot(INV, 2, 1050, 1)),  # then it picks an item up
+    )  # fmt: skip
+    assert got == [(15, 1050, 1, None, None)]
+
+
 def test_a_pool_win_and_a_quest_reward():
     """A pool win is its drop's row already; a reward follows the NPC's event."""
     win = (0x0D3, {"TrophyItemIndex": 0, "JudgeFlg": 1, "LootUniqueNo": PLAYER})

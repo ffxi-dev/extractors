@@ -47,11 +47,19 @@ def keyitems(table, words):  # s2c 0x055
 
 
 def message(num):  # s2c 0x02A, as an NPC's "Obtained key item" sends it
-    return 0, pkt(0x02A, 32, "<I4IHH", 4, NPC, num, 0, 0, 0, 100, 6396)
+    return message_from(NPC, num)
+
+
+def message_from(uid, num):  # s2c 0x02A from any speaker
+    return 0, pkt(0x02A, 32, "<I4IHH", 4, uid, num, 0, 0, 0, 100, 6396)
 
 
 def zone_in():  # s2c 0x00A that plays no event
-    return 0, pkt(0x00A, 260, "<I", 4, PLAYER)
+    return zone_in_as(PLAYER)
+
+
+def zone_in_as(uid):  # s2c 0x00A of another character: a second session's log in the same capture
+    return 0, pkt(0x00A, 260, "<I", 4, uid)
 
 
 def position(x, y, z):  # c2s 0x015, XiPackets' order x, z, y
@@ -154,6 +162,44 @@ def test_a_key_item_in_the_first_list():
         (9000, keyitems(0, [1] + [0] * 15)),
     )["keyitems"]
     assert [(r["key_item_id"], r["change"], r["event_id"]) for r in rows] == [(544, "gained", 18)]
+
+
+def test_a_characters_own_message_names_no_gain():
+    """oTiDLnLvgCnO packet 198: "1 star on your GPS crystal has come aglow" named key item 2398 during
+    the Mog Garden zone-in event, and the first list read it as gained."""
+    rows = run(
+        KeyItems,
+        (1000, event_num(18, [0] * 8)),
+        (2000, message_from(PLAYER, 544)),
+        (3000, release()),
+        (3100, keyitems(1, [1, 1] + [0] * 14)),
+    )["keyitems"]
+    assert rows == []
+
+
+def test_another_characters_lists_are_a_baseline():
+    """oTiDLnLvgCnO: a PacketViewer capture holds two characters' sessions back to back. The second's
+    tables landed on the first's and 400-odd key items read as gained or lost."""
+    rows = run(
+        KeyItems,
+        (0, keyitems(0, [0b1] + [0] * 15)),
+        (60_000, zone_in_as(PLAYER + 2)),
+        (61_000, keyitems(0, [0b1110] + [0] * 15)),
+        (120_000, keyitems(0, [0b11110] + [0] * 15)),
+    )["keyitems"]
+    assert [(r["key_item_id"], r["change"]) for r in rows] == [(4, "gained")]
+
+
+def test_another_characters_logs_are_a_baseline():
+    """The second character's quest logs landed on the first's ports: oTiDLnLvgCnO's 883 rows."""
+    rows = run(
+        Events,
+        (0, log(0x98, [0] * 8)),
+        (60_000, zone_in_as(PLAYER + 2)),
+        (61_000, log(0x98, [7, 0, 0, 0, 0, 0, 0, 0])),
+        (120_000, log(0x98, [7, 1, 0, 0, 0, 0, 0, 0])),
+    )["log_changes"]
+    assert [(r["id"], r["action"]) for r in rows] == [(32, "completed")]
 
 
 def test_a_reward_after_a_warp_follows_its_event():
