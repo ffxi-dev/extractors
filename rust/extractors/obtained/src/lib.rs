@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use indexmap::IndexMap;
 use xc_core::extract::{Extractor, Meta, Out, Table, Ty::*};
 use xc_core::{C2S, Decoded, Field, Fields, Packet, S2C, World, row};
-use xc_link::{Link, kind};
+use xc_link::{Link, Recorder, kind};
 
 const GIL: i64 = 0xFFFF;
 /// A change this soon after the last is part of the same move, trade or synthesis.
@@ -16,7 +16,7 @@ const POOL_MS: i64 = 10_000;
 
 pub static META: Meta = Meta {
     name: "obtained",
-    version: 3,
+    version: 4,
     reads: &[
         (S2C, 0x032),
         (S2C, 0x033),
@@ -89,6 +89,7 @@ pub struct Obtained {
     /// Item -> when the character won it.
     won: HashMap<i64, i64>,
     link: Link,
+    recorder: Recorder,
 }
 
 impl Extractor for Obtained {
@@ -99,6 +100,15 @@ impl Extractor for Obtained {
     fn packet(&mut self, p: &Packet, f: &Decoded, world: &World, out: &mut Out) {
         if !self.net.is_empty() && p.ts_ms - self.last > SETTLE_MS {
             self.settle(out);
+        }
+        if self.recorder.changed(world) {
+            // Another character's session: its containers are what it held, not gains.
+            self.settle(out);
+            self.slots.clear();
+            self.synced = None;
+            self.pool.clear();
+            self.won.clear();
+            self.link = Link::default();
         }
         if kind(p.key()).is_some() {
             self.link.follow(p, f);

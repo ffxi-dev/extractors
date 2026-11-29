@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use xc_core::extract::{Extractor, Meta, Out, Table, Ty::*};
 use xc_core::{C2S, Decoded, Fields, Packet, S2C, World, row};
-use xc_link::{Link, Resent, kind};
+use xc_link::{Link, Recorder, Resent, kind};
 
 /// The 16 words of a 0x055 list, a bit a key item.
 pub type Words = [u32; 16];
@@ -44,7 +44,7 @@ pub fn ids(table: i64, words: Words) -> impl Iterator<Item = i64> {
 
 pub static META: Meta = Meta {
     name: "keyitems",
-    version: 4,
+    version: 5,
     reads: &[
         (S2C, 0x032),
         (S2C, 0x033),
@@ -85,6 +85,7 @@ pub struct KeyItems {
     /// Event start idx -> its 0x02A messages' first numbers.
     told: HashMap<i64, HashSet<Option<i64>>>,
     resent: Resent,
+    recorder: Recorder,
 }
 
 impl Extractor for KeyItems {
@@ -93,6 +94,13 @@ impl Extractor for KeyItems {
     }
 
     fn packet(&mut self, p: &Packet, f: &Decoded, world: &World, out: &mut Out) {
+        if self.recorder.changed(world) {
+            // Another character's session: its lists diff against nothing, as a capture's first do.
+            self.held.clear();
+            self.told.clear();
+            self.link = Link::default();
+            self.resent = Resent::default();
+        }
         let key = p.key();
         if key == (S2C, 0x00A) {
             self.told.clear();
@@ -102,7 +110,10 @@ impl Extractor for KeyItems {
         }
         if kind(key).is_some() {
             self.link.follow(p, f);
+            // Only an NPC's message can give a key item: the character's own only names one it holds,
+            // as "1 star on your GPS crystal has come aglow" does (oTiDLnLvgCnO packet 198).
             if key == (S2C, 0x02A)
+                && f.int("UniqueNo").is_some_and(|u| u >= 0x1000000)
                 && let Some(event) = self.link.at(p.ts_ms)
             {
                 self.told.entry(event.idx).or_default().insert(f.int("num[0]"));
@@ -244,6 +255,32 @@ mod tests {
             (7000, after(2)),
         ]);
         assert_eq!(rows.iter().map(|r| r.3.clone()).collect::<Vec<_>>(), [V::Int(8700), V::Int(8800)]);
+    }
+
+    #[test]
+    fn a_characters_own_message_names_no_gain() {
+        // oTiDLnLvgCnO packet 198: "1 star on your GPS crystal has come aglow" named key item 2398
+        // during the Mog Garden zone-in event, and the first list read it as gained.
+        let rows = run(vec![
+            (1000, event_num(18, [0; 8])),
+            (2000, message_from(PLAYER as u32, 544)),
+            (3000, release()),
+            (3100, keyitems(1, w(1, 1))),
+        ]);
+        assert_eq!(rows, []);
+    }
+
+    #[test]
+    fn another_characters_lists_are_a_baseline() {
+        // oTiDLnLvgCnO: a PacketViewer capture holds two characters' sessions back to back. The
+        // second's tables landed on the first's and 400-odd key items read as gained or lost.
+        let rows = run(vec![
+            (0, keyitems(0, w(0b1, 0))),
+            (60_000, zone_in_as(PLAYER as u32 + 2)),
+            (61_000, keyitems(0, w(0b1110, 0))),
+            (120_000, keyitems(0, w(0b11110, 0))),
+        ]);
+        assert_eq!(rows, [got(4, "gained", None, None)]);
     }
 
     #[test]

@@ -8,7 +8,9 @@ class Events(Extractor):
     """Ported from captain's eventview and missiontrack."""
 
     name = "events"
-    version = 3  # 2: 0x05D, an update with strings; 3: log_changes' event stops at a zone-in's lists
+    # 2: 0x05D, an update with strings; 3: log_changes' event stops at a zone-in's lists; 4: a second
+    # character's session in the same capture starts the logs over
+    version = 4
     doc = "NPC events with their parameters and the replies, NPC messages, and mission and quest log changes."
     reads = frozenset(KINDS) | {(0, 0x00A), (0, 0x056)}
     tables = (
@@ -51,7 +53,9 @@ class Events(Extractor):
         Table(
             "log_changes",
             "One row per mission or quest log change (0x056), or per changed bit of a log kept as bits. The"
-            " first list of each log in a capture is the starting state and gives no rows.",
+            " first list of each log in a capture is the starting state and gives no rows. A capture can"
+            " hold two characters' sessions back to back (a PacketViewer import); when the second begins,"
+            " its lists are the starting state again.",
             (
                 Column("port", pa.int32(), "The log's port, as the packet sends it."),
                 Column(
