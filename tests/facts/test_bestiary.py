@@ -408,10 +408,10 @@ def test_a_tp_move_under_mighty_strikes_counts_no_hit_or_crit(con):
     assert got == [{"tp": [[688, None, None], [1059, None, None], [1059, 1, 1]]}]
 
 
-def test_tp_gain_counts_what_fed_the_mobs_tp_between_two_readied_moves(con):
-    """Between two readied TP moves in a fight: the mob's rounds at the recorder, its hits, the hits it took
-    (one per weapon skill, and a counter), and the damaging spells it took, up to the second move's start
-    (Scholar's mob-regain). A move with no readies (Ranged Attack) ends nothing; a resend counts once."""
+def test_tp_gain_counts_what_fed_the_mobs_tp_between_two_moves(con):
+    """Between two TP moves in a fight: the mob's rounds at the recorder, its hits, the hits it took (one per
+    weapon skill, and a counter), and the damaging spells it took, up to the second move's start (Scholar's
+    mob-regain). A resend counts once."""
     me = 0x1234
     capture(con, "g", number=me)
     fight = {"mob_id": MOB, "idx": 20, "end_idx": 60, "ts_ms": 0, "end_ms": 60 * S, "outcome": "defeated"}
@@ -439,13 +439,20 @@ def test_tp_gain_counts_what_fed_the_mobs_tp_between_two_readied_moves(con):
         res(22, 12 * S, MOB, 1, 1, 50), res(23, 14 * S, MOB, 1, 15, 0), res(24, 15 * S, me, 1, 1, 90),
         res(25, 16 * S, me, 3, 185, 500), res(25, 16 * S, me, 3, 185, 9, result_index=1),
         res(26, 17 * S, me, 4, 2, 300), res(27, 15 * S + 100, me, 1, 1, 90),
-        res(28, 20 * S, MOB, 11, 185, 80),
+        res(28, 20 * S, MOB, 11, 185, 80, action_id=272),
         res(29, 22 * S, MOB, 1, 15, 0, react_message=33), res(39, 39 * S, me, 1, 1, 90),
     ])  # fmt: skip
     run(con, None, "g", units={"bestiary"})
+    keys = ("idx", "id", "ms", "rounds", "own", "hit", "spell")
+    # From 21 (10 s) to the Ranged Attack at 28 (20 s): rounds 22, 23; hit 22; taken 24 and the weapon
+    # skill once; one spell. Then to 40's start (38 s): round 29, the Ranged Attack's hit, the counter; the
+    # hit at 39 came after 40's start. None from 40 to 50.
     got = records(con, "SELECT tp_gain FROM bestiary_fights WHERE capture_id = 'g'")
-    # From 21 (10 s) to 40's start (38 s): rounds 22, 23, 29; hits 22 and the Ranged Attack; taken 24, the
-    # weapon skill once, and the counter; one spell. The hit at 39 came after 40's start. None from 40 to 50.
-    keys = ("idx", "ms", "rounds", "own", "hit", "spell")
-    assert got == [{"tp_gain": [dict(zip(keys, (40, 28 * S, 3, 2, 3, 1), strict=True)),
-                                dict(zip(keys, (50, 9 * S, 0, 0, 0, 0), strict=True))]}]  # fmt: skip
+    want = ((28, 272, 10 * S, 2, 1, 2, 1), (40, 501, 18 * S, 1, 1, 1, 0), (50, 500, 9 * S, 0, 0, 0, 0))
+    assert got == [{"tp_gain": [dict(zip(keys, row, strict=True)) for row in want]}]
+    # Ranged Attack costs no TP: tp_stretches joins it into the stretch to 40.
+    got = records(
+        con, "SELECT tp_stretches(tp_gain, tp[1].id, CAST([], 'Array(Int64)')) AS s FROM bestiary_fights"
+    )
+    assert got == [{"s": [dict(zip(keys, row, strict=True)) for row in (
+        (40, 501, 28 * S, 3, 2, 3, 1), (50, 500, 9 * S, 0, 0, 0, 0))]}]  # fmt: skip

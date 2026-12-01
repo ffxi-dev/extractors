@@ -108,11 +108,11 @@ def test_a_mob_that_shoots_and_holds_a_wyvern_reads_as_a_shooter_and_a_dragoon(c
     assert ask(con, "bestiary_jobs", zone=ZONE, name="Hydra's Wyvern") == []
 
 
-def gain(short):
-    """A readied move's tp_gain at a 240-delay mob swinging at the recorder: short, 2 hits and 1 taken (298
-    TP); else 5 hits and 6 taken (1,340)."""
+def gain(short, move=500):
+    """A move's tp_gain at a 240-delay mob swinging at the recorder: short, 2 hits and 1 taken (298 TP);
+    else 5 hits and 6 taken (1,340)."""
     own, hit = (2, 1) if short else (5, 6)
-    return {"idx": 0, "ms": 20000, "rounds": 5, "own": own, "hit": hit, "spell": 0}
+    return {"idx": 0, "id": move, "ms": 20000, "rounds": 5, "own": own, "hit": hit, "spell": 0}
 
 
 def test_a_mob_whose_tp_moves_keep_coming_with_too_little_tp_behind_them_has_fast_tp(con):
@@ -140,3 +140,21 @@ def test_a_mob_whose_tp_moves_keep_coming_with_too_little_tp_behind_them_has_fas
         {**fight, "capture_id": "a", "idx": i, "fight_key": i, "tp_gain": moves[i - 1]} for i in (1, 2, 3)
     ])  # fmt: skip
     assert ask(con, "bestiary_jobs", zone=ZONE, name="Hydra") == []
+
+
+def test_a_move_that_keeps_coming_with_too_little_tp_while_the_others_do_not_costs_none(con):
+    """Shield Strike (Ark Angel EV): its uses come with no TP behind them, its other moves with enough. It is
+    a move that costs no TP, and the stretches join across it, so the mob shows no fast TP (Scholar's
+    mob-regain)."""
+    capture = {"client_version": "v", "release": "r", "retail": True, "packets": 0}
+    put(con, "captures", [{**capture, "capture_id": c} for c in "ab"])
+    name = "Ark Angel EV"
+    fight = {"zone_id": ZONE, "mob_id": MOB, "name": name, "mob_name": name, "model_id": 9, "level": 80,
+             "end_idx": 1000, "delays": [240.0] * 10}  # fmt: skip
+    strike = {**gain(True, 934), "own": 0, "hit": 0}
+    moves = [{**(strike if i % 2 else gain(False)), "idx": i} for i in range(7)]
+    put(con, "bestiary_fights", [{**fight, "capture_id": c, "idx": i, "fight_key": i, "tp_gain": moves}
+                                 for c, i in (("a", 1), ("a", 2), ("b", 3))])  # fmt: skip
+    got = [(r["sign"], r["id"], r["jobs"], r["n"], r["of"], len(r["proofs"]))
+           for r in ask(con, "bestiary_jobs", zone=ZONE, name="Ark Angel EV")]  # fmt: skip
+    assert got == [("tp_free", 934, [], 9, 9, 3)]

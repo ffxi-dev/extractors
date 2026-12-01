@@ -12,9 +12,12 @@
 -- mob's wyvern, avatar or elemental, or automaton (status), whose id is a pet's slot, n the captures that saw
 -- it; two_hour and ability: a job's two-hour or ability used as a TP move, id the mob skill, which a mob of
 -- another job can use too; fast_tp: its TP moves come with too little TP behind them (tp_fast, setup.sql: Regain or
--- Store TP), id the median TP its hits explained, n the moves under 1,000, of the moves scored (tp_scored), at
--- the card's median delay, with 20 auto-attack intervals or more, Meikyo Shisui's fights and a mob named as a
--- pet left out; no jobs. A double or triple in over 60% of rounds is the mob's kind's attack, no trait.
+-- Store TP), id the median TP its hits explained, n the stretches under 1,000, of the stretches scored
+-- (tp_scored); tp_free: a move that keeps coming with too little while its other moves do not (tp_free_shown), so
+-- it costs no TP, id the move, n its short uses, of its scored ones. Both at the card's median delay, with 20
+-- auto-attack intervals or more, Meikyo Shisui's fights and a mob named as a pet left out, and name no jobs.
+-- Moves that cost no TP (tp_free, and those shown) join the stretches around them (tp_stretches). A double or
+-- triple in over 60% of rounds is the mob's kind's attack, no trait.
 -- Thresholds: 30 rounds and 3 doubles, 2 triples, 3 kicks at 3%; off hands in half of 20 rounds; 3 guards
 -- or counters at 1% of 200 swings at it.
 WITH
@@ -130,21 +133,34 @@ ab AS (SELECT model, t.id AS id, count() AS n,
     3175, 731, 2105, 732, 734, 1933, 3481, 1934, 1935, 2710, 1893, 3482, 3479, 697, 698, 699, 700, 701, 702,
     703, 704, 705, 706, 707, 708, 709, 710, 713, 714, 715, 716, 733, 1017)
   GROUP BY model, id),
--- Fast TP: each scored move's explained TP at the card's median delay.
+-- Fast TP. Each fight with the card's median delay, then each scored stretch with only tp_free's moves joined
+-- across: the moves that cost no TP; then with those too: the card's fast TP.
 dl AS (SELECT model, count() AS dn, quantileExact(0.5)(d) AS delay FROM f ARRAY JOIN delays AS d
   WHERE d IS NOT NULL GROUP BY model),
-tg AS (SELECT f.model AS model, f.capture_id AS capture_id, f.idx AS fidx, g.idx AS idx,
-    tp_explained(g, dl.delay) AS e
-  FROM f ARRAY JOIN tp_gain AS g JOIN dl ON dl.model = f.model
-  WHERE dl.dn >= 20 AND tp_scored(g, dl.delay) AND NOT hasAny(arrayMap(x -> x.id, f.tp), [730, 1020, 3175])
-    AND {name:String} NOT LIKE '%''s %'),
+fd AS (SELECT f.model AS model, f.capture_id AS capture_id, f.idx AS fidx, f.tp_gain AS gains,
+    tupleElement(f.tp[1], 'id') AS first, dl.delay AS delay
+  FROM f JOIN dl ON dl.model = f.model
+  WHERE dl.dn >= 20 AND NOT hasAny(arrayMap(x -> x.id, f.tp), [730, 1020, 3175]) AND {name:String} NOT LIKE '%''s %'),
+s1 AS (SELECT model, capture_id, g.id AS move, g.idx AS idx, tp_explained(g, delay) < 1000 AS short
+  FROM fd ARRAY JOIN tp_stretches(gains, first, CAST([], 'Array(Int64)')) AS g WHERE tp_scored(g, delay)),
+mv AS (SELECT model, move, count() AS n, countIf(short) AS s, uniqExact(capture_id) AS caps,
+    arraySlice(arraySort(x -> cityHash64(x), groupArrayIf(concat('https://lens.sruon.dev/c/', capture_id,
+      '#packet=', toString(idx)), short)), 1, 3) AS proofs
+  FROM s1 GROUP BY model, move),
+fm AS (SELECT mv.* FROM mv JOIN (SELECT model, sum(n) AS tn, sum(s) AS ts FROM mv GROUP BY model) t
+    ON t.model = mv.model
+  WHERE tp_free_shown(mv.s, mv.n, t.ts - mv.s, t.tn - mv.n, mv.caps)),
+s2 AS (SELECT model, capture_id, fidx, g.idx AS idx, tp_explained(g, delay) AS e
+  FROM (SELECT fd.*, fr.free AS free FROM fd
+    LEFT JOIN (SELECT model, groupArray(move) AS free FROM fm GROUP BY model) fr ON fr.model = fd.model)
+  ARRAY JOIN tp_stretches(gains, first, free) AS g WHERE tp_scored(g, delay)),
 tgc AS (SELECT model, countIf(s * 2 > n) AS caps_short FROM (
-    SELECT model, capture_id, count() AS n, countIf(e < 1000) AS s FROM tg GROUP BY model, capture_id)
+    SELECT model, capture_id, count() AS n, countIf(e < 1000) AS s FROM s2 GROUP BY model, capture_id)
   GROUP BY model),
-ft AS (SELECT tg.model AS model, toInt64(quantileExact(0.5)(e)) AS id, countIf(e < 1000) AS n, count() AS of,
+ft AS (SELECT s2.model AS model, toInt64(quantileExact(0.5)(e)) AS id, countIf(e < 1000) AS n, count() AS of,
     arraySlice(arraySort(x -> cityHash64(x), groupArrayIf(concat('https://lens.sruon.dev/c/', capture_id,
       '#packet=', toString(idx)), e < 1000)), 1, 3) AS proofs
-  FROM tg JOIN tgc ON tgc.model = tg.model GROUP BY tg.model
+  FROM s2 JOIN tgc ON tgc.model = s2.model GROUP BY s2.model
   HAVING tp_fast(n, of, uniqExact(capture_id, fidx), uniqExact(capture_id), any(tgc.caps_short))),
 gated AS (SELECT sign, status, lv.model AS model,
     arraySort(groupArrayIf(job, job != '' AND (lv.top IS NULL OR level <= lv.top))) AS jobs
@@ -187,5 +203,8 @@ SELECT ab.model, if(ab.id IN (688, 1008, 689, 1010, 2777, 690, 1009, 303, 2020, 
     'GEO', 'RUN'], '')], toInt64(ab.n), toInt64(ab.n), ab.proofs
 FROM ab
 UNION ALL
-SELECT ft.model, 'fast_tp', ft.id, '', CAST([], 'Array(String)'), toInt64(ft.n), toInt64(ft.of), ft.proofs FROM ft)
+SELECT ft.model, 'fast_tp', ft.id, '', CAST([], 'Array(String)'), toInt64(ft.n), toInt64(ft.of), ft.proofs FROM ft
+UNION ALL
+SELECT fm.model, 'tp_free', toInt64(fm.move), '', CAST([], 'Array(String)'), toInt64(fm.s), toInt64(fm.n), fm.proofs
+FROM fm)
 ORDER BY model, sign, id, status

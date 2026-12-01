@@ -57,15 +57,24 @@ The bestiary_jobs page query SHALL give, per card (model), each sign a mob's kep
 - **WHEN** the entity after Mamool Ja Spearman is Mamool Ja's Wyvern
 - **THEN** its signs hold a pet, wyvern, naming DRG, its packet the wyvern's first update
 
-### Requirement: A mob page reads fast TP
-The bestiary SHALL keep, per fight, each TP move the mob readied after another readied move in the fight (tp_gain): the time between them, the mob's rounds at the recorder, its own hits, the hits it took (melee, ranged, a counter, and one per weapon skill, damaging ability, or trust's or pet's move), and the damaging spells it took, up to the move's start, resends left out. A move with no "readies" ends no stretch. The bestiary_jobs page query SHALL give a fast_tp sign, naming no job, when a card's moves keep coming with too little TP behind them (Regain or Store TP): each scored move's explained TP is its own hits at the mob's TP a hit (mob_tp, by the card's median delay), 170 a hit taken, and 100 a damaging spell; a move scores when the mob swung at the recorder through half its stretch or more, 2 rounds or more, on a card with 20 auto-attack intervals, Meikyo Shisui's fights and a mob named as a pet left out. The sign shows (tp_fast) at 10 scored moves or more in 3 fights and 2 captures, with Wilson's 95% lower bound of the share under 1,000 at 0.5 or more and most moves short in 2 captures or more; its id is the median explained TP, n the short moves, of the scored ones, and 3 short moves its packets.
+### Requirement: A mob page reads fast TP and moves that cost no TP
+The bestiary SHALL keep, per fight, each TP move after the fight's first (tp_gain): its mob skill, the time from the previous move to this one's start (its readies, else the move), the mob's rounds at the recorder, its own hits (a Ranged Attack's counted after it), the hits it took (melee, ranged, a counter, and one per weapon skill, damaging ability, or trust's or pet's move), and the damaging spells it took, resends left out. A stretch's explained TP is its own hits at the mob's TP a hit (mob_tp, by the card's median delay), 170 a hit taken, and 100 a damaging spell; a stretch scores when the mob swung at the recorder through half of it or more, 2 rounds or more. A move that costs no TP (Ranged Attack, a job's two-hour or ability: tp_free) leaves the mob's TP as it was, so the stretches join across it (tp_stretches).
+
+The bestiary_jobs page query SHALL give, on a card with 20 auto-attack intervals, Meikyo Shisui's fights and a mob named as a pet left out, naming no job:
+- tp_free, per move whose scored uses come short (under 1,000) clearly more often than the mob's other moves' (tp_free_shown: 5 uses or more over 2 captures, the others 10 or more, Wilson's 95% lower bound at 0.5 and over the others' upper bound), id the move, n its short uses, of its scored ones;
+- fast_tp, with those moves joined across too, at 10 scored stretches or more in 3 fights and 2 captures, Wilson's 95% lower bound of the short share at 0.5 or more, and most stretches short in 2 captures or more (tp_fast): Regain or Store TP; its id the median explained TP, n the short stretches, of the scored ones.
+Each with 3 short ones' packets.
 
 #### Scenario: Hydra
-- **WHEN** a mob misses the recorder nearly every round, no one hits it, and it readies a move every 30 s, in most moves of 18 captures
+- **WHEN** a mob misses the recorder nearly every round, no one hits it, and it uses a move every 30 s, in most stretches of 18 captures
 - **THEN** its signs hold fast_tp, its median explained TP about 200
 
+#### Scenario: Shield Strike
+- **WHEN** Ark Angel EV's Shield Strike comes with no TP behind it in 262 of 274 uses and its other moves with enough
+- **THEN** its signs hold tp_free for Shield Strike, and its other moves' stretches run across it
+
 #### Scenario: One capture
-- **WHEN** every short move comes from one capture
+- **WHEN** every short stretch comes from one capture
 - **THEN** there is no fast_tp sign
 
 ### Requirement: Names give each spell's jobs
