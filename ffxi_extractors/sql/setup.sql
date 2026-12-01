@@ -91,6 +91,60 @@ CREATE OR REPLACE FUNCTION acc_diff_hi AS (ci, lmin) -> if(tupleElement(ci, 'hi'
 CREATE OR REPLACE FUNCTION acc_state AS (ci) -> multiIf(tupleElement(ci, 'hi') >= 0.95 AND tupleElement(ci, 'lo') <= 0.2,
   'wide', tupleElement(ci, 'hi') >= 0.95, 'cap', tupleElement(ci, 'lo') <= 0.2, 'floor', 'range');
 
+-- Fast TP: a mob whose TP moves come with too little TP behind them has Regain or Store TP, and a move that keeps
+-- coming with too little while the mob's other moves do not costs no TP. A mob's TP from one of its hits, by its
+-- delay (LSB's xi.combat.tp.calculateTPReturn for a mob, from the FFO wiki's page 308): 64 at 240. A miss gives
+-- none.
+CREATE OR REPLACE FUNCTION mob_tp AS (delay) -> floor(multiIf(delay > 530, 145 + (delay - 530) * 35 / 470,
+  delay > 480, 130 + (delay - 480) * 15 / 50, delay > 450, 115 + (delay - 450) * 15 / 30,
+  delay > 180, 50 + (delay - 180) * 65 / 270, 50 + (delay - 180) * 15 / 180));
+-- Ranged Attack, by the mob skill ids retail sends for it (mob_skill_names): a mob's shot, no TP move. bestiary's
+-- tp_gain counts its hit as the mob's own; a change here changes that fact's rows.
+CREATE OR REPLACE FUNCTION tp_ranged AS (id) -> id IN (272, 412, 1154, 1202, 1203, 1204, 1205, 1206, 1209, 1210,
+  1211, 1212, 1213, 1214, 1949, 3989);
+-- Moves that cost no TP as a rule: Ranged Attack, and a job's two-hour or ability (bestiary_jobs' list).
+CREATE OR REPLACE FUNCTION tp_free AS (id) -> tp_ranged(id) OR id IN (688, 1008, 689, 1010, 2777, 690, 1009, 303,
+  2020, 691, 1011, 692, 1012, 693, 1013, 694, 1014, 695, 1015, 740, 1016, 696, 1018, 711, 712, 735, 736, 737, 738,
+  739, 1019, 730, 1020, 3175, 731, 2105, 732, 734, 1933, 3481, 1934, 1935, 2710, 1893, 3482, 3479, 697, 698, 699,
+  700, 701, 702, 703, 704, 705, 706, 707, 708, 709, 710, 713, 714, 715, 716, 733, 1017);
+-- The places in tp_gain (bestiary_fights) of the moves that cost TP: not tp_free, nor in free.
+CREATE OR REPLACE FUNCTION tp_ends AS (g, free) -> arrayFilter(i -> NOT (tp_free(tupleElement(g[i], 'id'))
+  OR has(free, tupleElement(g[i], 'id'))), arrayEnumerate(g));
+-- tp_gain's stretches joined across the moves that cost no TP: one a move that costs TP, with everything since
+-- the last one. A move that costs no TP leaves the mob's TP as it was. When the fight's first move (first) costs
+-- none, the first stretch began with TP from before the fight, so it goes.
+CREATE OR REPLACE FUNCTION tp_stretches AS (g, first, free) -> arraySlice(arrayMap((p, q) -> CAST(tuple(
+    tupleElement(g[p], 'idx'), tupleElement(g[p], 'id'),
+    arraySum(arrayMap(x -> coalesce(tupleElement(x, 'ms'), 0), arraySlice(g, q + 1, p - q))),
+    arraySum(arrayMap(x -> tupleElement(x, 'rounds'), arraySlice(g, q + 1, p - q))),
+    arraySum(arrayMap(x -> tupleElement(x, 'own'), arraySlice(g, q + 1, p - q))),
+    arraySum(arrayMap(x -> tupleElement(x, 'hit'), arraySlice(g, q + 1, p - q))),
+    arraySum(arrayMap(x -> tupleElement(x, 'spell'), arraySlice(g, q + 1, p - q)))),
+    'Tuple(idx Int64, id Nullable(Int64), ms Int64, rounds UInt64, own UInt64, hit UInt64, spell UInt64)'),
+  tp_ends(g, free), arraySlice(arrayPushFront(tp_ends(g, free), 0), 1, length(tp_ends(g, free)))),
+  if(tp_free(first) OR has(free, first), 2, 1));
+-- The TP a stretch explains, at the mob's delay: its own hits at mob_tp, each hit it took at 170 (a mob gains the
+-- attacker's base TP plus 30; 170 is a two-handed weapon's, more than most), and each damaging spell at 100. A
+-- move needs 1,000, so under 1,000 is short.
+CREATE OR REPLACE FUNCTION tp_explained AS (g, delay) -> tupleElement(g, 'own') * mob_tp(delay)
+  + tupleElement(g, 'hit') * 170 + tupleElement(g, 'spell') * 100;
+-- Whether a stretch counts: the mob swung at the recorder through half of it or more, 2 rounds or more. So the
+-- recorder stood by the mob and saw who hit it, and the mob was not kited, held, or out of reach (a mob that
+-- cannot reach its target readies a move every few seconds).
+CREATE OR REPLACE FUNCTION tp_scored AS (g, delay) -> tupleElement(g, 'rounds') >= 2
+  AND tupleElement(g, 'rounds') * delay * 1000 / 60 >= 0.5 * tupleElement(g, 'ms');
+-- Whether a move costs no TP: of its scored uses (n), 5 or more over 2 captures, the short ones clearly over half
+-- (Wilson's 95% lower bound at 0.5) and clearly more than of the mob's other scored moves, 10 or more (its lower
+-- bound over their upper one). A mob with Regain has every move short, so none of them stands out.
+CREATE OR REPLACE FUNCTION tp_free_shown AS (short, n, other_short, other_n, captures) -> n >= 5
+  AND captures >= 2 AND other_n >= 10 AND tupleElement(wilson(short, n, 1.96), 'lo') >= 0.5
+  AND tupleElement(wilson(short, n, 1.96), 'lo') > tupleElement(wilson(other_short, other_n, 1.96), 'hi');
+-- Whether a mob shows fast TP: of its scored stretches (n), 10 or more in 3 fights and 2 captures, the short ones
+-- clearly over half (Wilson's 95% lower bound at 0.5; across every mob, 24% are short), and short in most
+-- stretches in 2 captures or more, so one capture's gap or script does not carry it.
+CREATE OR REPLACE FUNCTION tp_fast AS (short, n, fights, captures, captures_short) -> n >= 10 AND fights >= 3
+  AND captures >= 2 AND captures_short >= 2 AND tupleElement(wilson(short, n, 1.96), 'lo') >= 0.5;
+
 -- Names by release, as retail-resources publishes them (resources.py loads them). A spell's id is
 -- its index, as packets send it; a quest's or mission's is its bit or value in its log.
 -- One name per release and id, from names_one: a release may list an id twice, as Whitegate's two entity DATs

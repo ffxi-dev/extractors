@@ -235,6 +235,58 @@ sd AS (
     WINDOW w AS (PARTITION BY capture_id, mob_id, fidx ORDER BY idx ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)
   ) GROUP BY capture_id, mob_id, fidx
 ),
+-- What fed the mob's TP before each TP move, from its previous move in the fight to this one's start (its
+-- "readies", else the move): a mob uses a move at 1,000 TP or more, so a mob whose moves come with too
+-- little behind them has Regain or Store TP, and a move that keeps coming with too little while the mob's
+-- others do not costs no TP (tp_stretches and tp_explained, setup.sql). Counted: its rounds at the recorder
+-- (whether the recorder stood by it and saw who hit it), its hits (melee, and a Ranged Attack that hit,
+-- tp_ranged, counted after it), the hits it took (melee, ranged, a counter, and one per weapon skill,
+-- damaging ability, or trust's or pet's move), and the damaging spells it took. Resent packets are left out.
+rdy AS MATERIALIZED (
+  SELECT capture_id, mob_id, fidx, idx, id, start_ms, prev_idx, start_ms - prev_ms AS ms FROM (
+    SELECT f.capture_id AS capture_id, f.mob_id AS mob_id, f.fidx AS fidx, a.idx AS idx,
+      a.action_id AS id, a.ts_ms - coalesce(a.ready_ms, 0) AS start_ms,
+      lagInFrame(toNullable(a.idx)) OVER w AS prev_idx, lagInFrame(toNullable(a.ts_ms)) OVER w AS prev_ms
+    FROM acts a
+    JOIN fk f ON a.capture_id = f.capture_id AND a.actor_id = f.mob_id AND a.idx BETWEEN f.fidx AND f.end_idx
+    WHERE a.category = 11
+    WINDOW w AS (PARTITION BY f.capture_id, f.mob_id, f.fidx ORDER BY a.idx
+      ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)
+  ) WHERE prev_idx IS NOT NULL
+),
+fed AS (
+  SELECT r.capture_id AS capture_id, r.idx AS idx, r.ts_ms AS ts_ms, e.1 AS mob_id, e.2 AS kind
+  FROM (SELECT * FROM results WHERE (capture_id, idx) NOT IN (
+    SELECT capture_id, idx FROM actions WHERE {ONE} AND resend)) r
+  LEFT JOIN (SELECT capture_id, character_id FROM captures WHERE {ONE}) me ON me.capture_id = r.capture_id
+  ARRAY JOIN arrayFilter(e -> e.2 != '', [
+    (r.actor_id, if(r.category = 1 AND r.target_index = 0 AND r.result_index = 0
+      AND r.target_id = me.character_id, 'round', '')),
+    (r.actor_id, if(coalesce(r.value, 0) > 0 AND r.target_index = 0
+      AND ((r.category = 1 AND r.message IN (1, 67)) OR (r.category = 11 AND r.result_index = 0
+        AND tp_ranged(r.action_id) AND r.message IN (1, 67, 185, 264, 352, 353, 576, 577))), 'own', '')),
+    (r.actor_id, if(r.category = 1 AND r.react_message = 33, 'hit', '')),
+    (r.target_id, if(coalesce(r.value, 0) > 0 AND r.actor_id != r.target_id AND (
+      (r.category = 1 AND r.message IN (1, 67)) OR (r.category = 2 AND r.message IN (352, 353, 576, 577))
+      OR (r.category IN (3, 6, 11, 13) AND r.result_index = 0 AND r.message IN (1, 67, 110, 185, 264, 317))),
+      'hit', '')),
+    (r.target_id, if(coalesce(r.value, 0) > 0 AND r.actor_id != r.target_id AND r.category = 4
+      AND r.result_index = 0 AND r.message IN (2, 252, 264), 'spell', ''))]) AS e
+),
+fedn AS (
+  SELECT m.capture_id AS capture_id, m.mob_id AS mob_id, m.idx AS idx, countIf(e.kind = 'round') AS rounds,
+    countIf(e.kind = 'own') AS own, countIf(e.kind = 'hit') AS hit, countIf(e.kind = 'spell') AS spell
+  FROM fed e ASOF JOIN rdy m ON m.capture_id = e.capture_id AND m.mob_id = e.mob_id AND m.idx > e.idx
+  WHERE (e.idx > m.prev_idx OR (e.idx = m.prev_idx AND e.kind = 'own')) AND e.ts_ms <= m.start_ms
+  GROUP BY m.capture_id, m.mob_id, m.idx
+),
+tpg AS (
+  SELECT m.capture_id AS capture_id, m.mob_id AS mob_id, m.fidx AS fidx, {ordered(
+    "tuple(m.idx AS idx, m.id AS id, m.ms AS ms, coalesce(n.rounds, 0) AS rounds, coalesce(n.own, 0) AS own,"
+    " coalesce(n.hit, 0) AS hit, coalesce(n.spell, 0) AS spell)", "m.idx")} AS tp_gain
+  FROM rdy m LEFT JOIN fedn n ON n.capture_id = m.capture_id AND n.mob_id = m.mob_id AND n.idx = m.idx
+  GROUP BY m.capture_id, m.mob_id, m.fidx
+),
 c AS (
   SELECT f.capture_id AS capture_id, f.mob_id AS mob_id, f.fidx AS fidx,
     {ordered("a.action_id", "a.idx")} AS spells, {CAST} AS times
@@ -421,7 +473,7 @@ SELECT f.capture_id AS capture_id, f.idx AS idx, f.ts_ms AS ts_ms, f.client_vers
   h.regen AS hp_regen, h.regen_rate AS hp_regen_rate, h.healing AS hp_healing,
   d.delays AS delays, rd.tp_gains AS tp_gains, rd.rounds AS rounds, fsw.first_swings AS first_swings,
   acc.swings_at_recorder AS swings_at_recorder,
-  tp.tp AS tp, coalesce(sd.skill_delays, []) AS skill_delays,
+  tp.tp AS tp, coalesce(sd.skill_delays, []) AS skill_delays, tpg.tp_gain AS tp_gain,
   c.spells AS spells, ic.idle_spells AS idle_spells,
   arrayConcat(ic.times, c.times) AS cast_times,
   s.taken AS taken, dr.drops AS drops,
@@ -439,6 +491,7 @@ LEFT JOIN fsw ON fsw.capture_id = f.capture_id AND fsw.mob_id = f.mob_id AND fsw
 LEFT JOIN acc ON acc.capture_id = f.capture_id AND acc.mob_id = f.mob_id AND acc.fidx = f.idx
 LEFT JOIN tp ON tp.capture_id = f.capture_id AND tp.mob_id = f.mob_id AND tp.fidx = f.idx
 LEFT JOIN sd ON sd.capture_id = f.capture_id AND sd.mob_id = f.mob_id AND sd.fidx = f.idx
+LEFT JOIN tpg ON tpg.capture_id = f.capture_id AND tpg.mob_id = f.mob_id AND tpg.fidx = f.idx
 LEFT JOIN c ON c.capture_id = f.capture_id AND c.mob_id = f.mob_id AND c.fidx = f.idx
 LEFT JOIN ic ON ic.capture_id = f.capture_id AND ic.mob_id = f.mob_id AND ic.fidx = f.idx
 LEFT JOIN s ON s.capture_id = f.capture_id AND s.mob_id = f.mob_id AND s.fidx = f.idx
@@ -462,8 +515,9 @@ class Bestiary(Derived):
     # 18: tp shadows; 19: skillchains apart by capture; 20: skillchains exposed to the day or weather;
     # 21: no tp_gains while the recorder was SAM, main or sub; 22: the instance is the zone server first;
     # 23: no world in fight_key; 24: first_swings; 25: gil, players, gf; 26: gil whole, from the pool, so no
-    # players; 27: taken's immunobreak, caster, packet, and time; 28: no tp hit or crit under Mighty Strikes
-    version = 28
+    # players; 27: taken's immunobreak, caster, packet, and time; 28: no tp hit or crit under Mighty Strikes;
+    # 29: tp_gain
+    version = 29
     doc = (
         "One row of facts per fight, from the combat, mob, and loot tables, for the mob pages: HP, delay, TP"
         " moves, spells, drops, and elemental resistance (EEM) from skillchains."
@@ -592,6 +646,17 @@ class Bestiary(Derived):
                     "Each interval between two TP moves in a row that came with no readies, in delay units:"
                     " a mob that attacks with TP moves instead of auto-attacks. A spell or a readied move"
                     " between starts it again.",
+                ),
+                Column(
+                    "tp_gain",
+                    None,
+                    "Each TP move after the first in the fight, and what fed its TP from the previous one:"
+                    " the move's packet (idx) and mob skill (id), ms from the previous move to this one's"
+                    " start (its readies, else the move), its rounds at the recorder, its own hits (a Ranged"
+                    " Attack's counted after it), the hits it took (melee, ranged, a counter, and one per"
+                    " weapon skill, damaging ability, or trust's or pet's move), and the damaging spells it"
+                    " took. tp_stretches (setup.sql) joins the stretches across moves that cost no TP;"
+                    " tp_explained gives the TP a stretch explains, of the 1,000 a move needs.",
                 ),
                 Column("spells", None, "Each spell it cast during the fight, by id."),
                 Column(
