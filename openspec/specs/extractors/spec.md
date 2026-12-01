@@ -77,6 +77,17 @@ Each with 3 short ones' packets.
 - **WHEN** every short stretch comes from one capture
 - **THEN** there is no fast_tp sign
 
+### Requirement: A mob page reads its Steal, Mug, and Despoil
+The bestiary_steals page query SHALL give, per ability, success, item, and Petra (message 133, which takes neither an item nor gil), over the mob's steals rows, no Flagged capture, a party's copies of one use (the same user, mob, result, and item or gil within a minute) once: the uses (n), the gil they took in all, the uses that took gil (gil_n), their least, most, and median (quantileExact), and the newest use's packet as a Lens link.
+
+#### Scenario: Mug's gil
+- **WHEN** three Mugs of a mob take 30, 80, and 50 gil, and a party member's capture holds the first again
+- **THEN** its Mug row gives 3 uses, 3 with gil, 30 to 80, median 50, and the third's packet
+
+#### Scenario: A Petra
+- **WHEN** a Mug takes a Petra
+- **THEN** it is a row of its own, with no gil
+
 ### Requirement: Names give each spell's jobs
 The names load SHALL keep, for each release, each spell's jobs and the level each learns it at (spells' level_required, MON left out), as names of kind spell_job, which the spell_jobs view reads: release, id, job, level.
 
