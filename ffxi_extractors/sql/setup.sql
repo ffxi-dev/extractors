@@ -91,6 +91,28 @@ CREATE OR REPLACE FUNCTION acc_diff_hi AS (ci, lmin) -> if(tupleElement(ci, 'hi'
 CREATE OR REPLACE FUNCTION acc_state AS (ci) -> multiIf(tupleElement(ci, 'hi') >= 0.95 AND tupleElement(ci, 'lo') <= 0.2,
   'wide', tupleElement(ci, 'hi') >= 0.95, 'cap', tupleElement(ci, 'lo') <= 0.2, 'floor', 'range');
 
+-- Fast TP: a mob whose TP moves come with too little TP behind them has Regain or Store TP. A mob's TP from one
+-- of its hits, by its delay (LSB's xi.combat.tp.calculateTPReturn for a mob, from the FFO wiki's page 308): 64 at
+-- 240. A miss gives none.
+CREATE OR REPLACE FUNCTION mob_tp AS (delay) -> floor(multiIf(delay > 530, 145 + (delay - 530) * 35 / 470,
+  delay > 480, 130 + (delay - 480) * 15 / 50, delay > 450, 115 + (delay - 450) * 15 / 30,
+  delay > 180, 50 + (delay - 180) * 65 / 270, 50 + (delay - 180) * 15 / 180));
+-- The TP a bestiary_fights.tp_gain element explains, at the mob's delay: its own hits at mob_tp, each hit it took
+-- at 170 (a mob gains the attacker's base TP plus 30; 170 is a two-handed weapon's, more than most), and each
+-- damaging spell at 100. A move needs 1,000, so under 1,000 is short.
+CREATE OR REPLACE FUNCTION tp_explained AS (g, delay) -> tupleElement(g, 'own') * mob_tp(delay)
+  + tupleElement(g, 'hit') * 170 + tupleElement(g, 'spell') * 100;
+-- Whether an element counts: the mob swung at the recorder through half its stretch or more, 2 rounds or more.
+-- So the recorder stood by the mob and saw who hit it, and the mob was not kited, held, or out of reach (a mob
+-- that cannot reach its target readies a move every few seconds, with no TP needed).
+CREATE OR REPLACE FUNCTION tp_scored AS (g, delay) -> tupleElement(g, 'rounds') >= 2
+  AND tupleElement(g, 'rounds') * delay * 1000 / 60 >= 0.5 * tupleElement(g, 'ms');
+-- Whether a mob shows fast TP: of its scored moves (n), 10 or more in 3 fights and 2 captures, the short ones clearly
+-- over half (Wilson's 95% lower bound at 0.5; across every mob, 24% are short), and short in most moves in 2
+-- captures or more, so one capture's gap or script does not carry it.
+CREATE OR REPLACE FUNCTION tp_fast AS (short, n, fights, captures, captures_short) -> n >= 10 AND fights >= 3
+  AND captures >= 2 AND captures_short >= 2 AND tupleElement(wilson(short, n, 1.96), 'lo') >= 0.5;
+
 -- Names by release, as retail-resources publishes them (resources.py loads them). A spell's id is
 -- its index, as packets send it; a quest's or mission's is its bit or value in its log.
 -- One name per release and id, from names_one: a release may list an id twice, as Whitegate's two entity DATs

@@ -106,3 +106,37 @@ def test_a_mob_that_shoots_and_holds_a_wyvern_reads_as_a_shooter_and_a_dragoon(c
         ("ranged", "", ["COR", "NIN", "RNG", "THF"], 3, [got[1][4][0]]),
     ]
     assert ask(con, "bestiary_jobs", zone=ZONE, name="Hydra's Wyvern") == []
+
+
+def gain(short):
+    """A readied move's tp_gain at a 240-delay mob swinging at the recorder: short, 2 hits and 1 taken (298
+    TP); else 5 hits and 6 taken (1,340)."""
+    own, hit = (2, 1) if short else (5, 6)
+    return {"idx": 0, "ms": 20000, "rounds": 5, "own": own, "hit": hit, "spell": 0}
+
+
+def test_a_mob_whose_tp_moves_keep_coming_with_too_little_tp_behind_them_has_fast_tp(con):
+    """Regain or Store TP: over half its scored moves came with under 1,000 TP its hits explain (Wilson's
+    lower bound), in 3 fights and 2 captures, short in most moves of each (Scholar's mob-regain)."""
+    capture = {"client_version": "v", "release": "r", "retail": True, "packets": 0}
+    put(con, "captures", [{**capture, "capture_id": c} for c in "ab"])
+    fight = {"zone_id": ZONE, "mob_id": MOB, "name": "Hydra", "mob_name": "Hydra", "model_id": 9, "level": 80,
+             "end_idx": 1000, "delays": [240.0] * 10}  # fmt: skip
+    moves = [[{**gain(i < 4), "idx": 100 * f + i} for i in range(5)] for f in range(3)]
+    put(con, "bestiary_fights", [
+        {**fight, "capture_id": "a", "idx": 1, "fight_key": 1, "tp_gain": moves[0]},
+        {**fight, "capture_id": "a", "idx": 2, "fight_key": 2, "tp_gain": moves[1]},
+        {**fight, "capture_id": "b", "idx": 3, "fight_key": 3, "tp_gain": moves[2]},
+        # The same mob in a capture where it ran normal: 20 more auto-attack intervals, no move short.
+        {**fight, "capture_id": "b", "idx": 4, "fight_key": 4, "tp_gain": [{**gain(False), "idx": 400}]},
+    ])  # fmt: skip
+    got = [(r["sign"], r["id"], r["jobs"], r["n"], r["of"], len(r["proofs"]))
+           for r in ask(con, "bestiary_jobs", zone=ZONE, name="Hydra")]  # fmt: skip
+    assert got == [("fast_tp", 298, [], 12, 16, 3)]
+
+    # Too few: in one capture only, it says nothing.
+    con.command("TRUNCATE TABLE bestiary_fights")
+    put(con, "bestiary_fights", [
+        {**fight, "capture_id": "a", "idx": i, "fight_key": i, "tp_gain": moves[i - 1]} for i in (1, 2, 3)
+    ])  # fmt: skip
+    assert ask(con, "bestiary_jobs", zone=ZONE, name="Hydra") == []

@@ -11,11 +11,15 @@
 -- ranged: its ranged attacks (3 or more), n the shots; pet: the entity after it in a capture, named as a
 -- mob's wyvern, avatar or elemental, or automaton (status), whose id is a pet's slot, n the captures that saw
 -- it; two_hour and ability: a job's two-hour or ability used as a TP move, id the mob skill, which a mob of
--- another job can use too. A double or triple in over 60% of rounds is the mob's kind's attack, no trait.
+-- another job can use too; fast_tp: its TP moves come with too little TP behind them (tp_fast, setup.sql: Regain or
+-- Store TP), id the median TP its hits explained, n the moves under 1,000, of the moves scored (tp_scored), at
+-- the card's median delay, with 20 auto-attack intervals or more, Meikyo Shisui's fights and a mob named as a
+-- pet left out; no jobs. A double or triple in over 60% of rounds is the mob's kind's attack, no trait.
 -- Thresholds: 30 rounds and 3 doubles, 2 triples, 3 kicks at 3%; off hands in half of 20 rounds; 3 guards
 -- or counters at 1% of 200 swings at it.
 WITH
-f AS (SELECT capture_id, idx, end_idx, mob_id, model, level, rounds, first_swings, spells, idle_spells, taken, tp
+f AS (SELECT capture_id, idx, end_idx, mob_id, model, level, rounds, first_swings, spells, idle_spells, taken, tp,
+    delays, tp_gain
   FROM bestiary WHERE zone_id = {zone:Int64} AND mob_name = {name:String} AND kept),
 lv AS (SELECT model, max(level) AS top FROM f GROUP BY model),
 -- Each trait, the status a resist trait guards, and the jobs that hold it from a level (BG Wiki's job
@@ -126,6 +130,22 @@ ab AS (SELECT model, t.id AS id, count() AS n,
     3175, 731, 2105, 732, 734, 1933, 3481, 1934, 1935, 2710, 1893, 3482, 3479, 697, 698, 699, 700, 701, 702,
     703, 704, 705, 706, 707, 708, 709, 710, 713, 714, 715, 716, 733, 1017)
   GROUP BY model, id),
+-- Fast TP: each scored move's explained TP at the card's median delay.
+dl AS (SELECT model, count() AS dn, quantileExact(0.5)(d) AS delay FROM f ARRAY JOIN delays AS d
+  WHERE d IS NOT NULL GROUP BY model),
+tg AS (SELECT f.model AS model, f.capture_id AS capture_id, f.idx AS fidx, g.idx AS idx,
+    tp_explained(g, dl.delay) AS e
+  FROM f ARRAY JOIN tp_gain AS g JOIN dl ON dl.model = f.model
+  WHERE dl.dn >= 20 AND tp_scored(g, dl.delay) AND NOT hasAny(arrayMap(x -> x.id, f.tp), [730, 1020, 3175])
+    AND {name:String} NOT LIKE '%''s %'),
+tgc AS (SELECT model, countIf(s * 2 > n) AS caps_short FROM (
+    SELECT model, capture_id, count() AS n, countIf(e < 1000) AS s FROM tg GROUP BY model, capture_id)
+  GROUP BY model),
+ft AS (SELECT tg.model AS model, toInt64(quantileExact(0.5)(e)) AS id, countIf(e < 1000) AS n, count() AS of,
+    arraySlice(arraySort(x -> cityHash64(x), groupArrayIf(concat('https://lens.sruon.dev/c/', capture_id,
+      '#packet=', toString(idx)), e < 1000)), 1, 3) AS proofs
+  FROM tg JOIN tgc ON tgc.model = tg.model GROUP BY tg.model
+  HAVING tp_fast(n, of, uniqExact(capture_id, fidx), uniqExact(capture_id), any(tgc.caps_short))),
 gated AS (SELECT sign, status, lv.model AS model,
     arraySort(groupArrayIf(job, job != '' AND (lv.top IS NULL OR level <= lv.top))) AS jobs
   FROM tr CROSS JOIN lv GROUP BY sign, status, model)
@@ -165,5 +185,7 @@ SELECT ab.model, if(ab.id IN (688, 1008, 689, 1010, 2777, 690, 1009, 303, 2020, 
     'BST', 'BST', 'BST', 'BST', 'BRD', 'BRD', 'RNG', 'RNG', 'RNG', 'RNG', 'RNG', 'RNG', 'RNG', 'RNG', 'RNG', 'RNG',
     'RNG', 'RNG', 'SAM', 'SAM', 'SAM', 'NIN', 'NIN', 'DRG', 'DRG', 'DRG', 'SMN', 'BLU', 'BLU', 'COR', 'PUP', 'DNC',
     'GEO', 'RUN'], '')], toInt64(ab.n), toInt64(ab.n), ab.proofs
-FROM ab)
+FROM ab
+UNION ALL
+SELECT ft.model, 'fast_tp', ft.id, '', CAST([], 'Array(String)'), toInt64(ft.n), toInt64(ft.of), ft.proofs FROM ft)
 ORDER BY model, sign, id, status

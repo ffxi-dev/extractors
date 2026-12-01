@@ -406,3 +406,46 @@ def test_a_tp_move_under_mighty_strikes_counts_no_hit_or_crit(con):
         con, "SELECT arrayMap(u -> (u.id, u.hit, u.crit), tp) AS tp FROM bestiary_fights WHERE idx = 20"
     )
     assert got == [{"tp": [[688, None, None], [1059, None, None], [1059, 1, 1]]}]
+
+
+def test_tp_gain_counts_what_fed_the_mobs_tp_between_two_readied_moves(con):
+    """Between two readied TP moves in a fight: the mob's rounds at the recorder, its hits, the hits it took
+    (one per weapon skill, and a counter), and the damaging spells it took, up to the second move's start
+    (Scholar's mob-regain). A move with no readies (Ranged Attack) ends nothing; a resend counts once."""
+    me = 0x1234
+    capture(con, "g", number=me)
+    fight = {"mob_id": MOB, "idx": 20, "end_idx": 60, "ts_ms": 0, "end_ms": 60 * S, "outcome": "defeated"}
+    put(con, "fights", [{**fight, "capture_id": "g", "actions": 9, "zone_id": ZONE}])
+
+    def act(idx, t, actor, category, **kw):
+        return {"capture_id": "g", "idx": idx, "ts_ms": t, "actor_id": actor, "category": category,
+                "actor_is_mob": actor == MOB, "targets": 1, "resend": False, "zone_id": ZONE,
+                **kw}  # fmt: skip
+
+    def res(idx, t, actor, category, message, value, **kw):
+        return {"capture_id": "g", "idx": idx, "ts_ms": t, "actor_id": actor, "category": category,
+                "target_id": me if actor == MOB else MOB, "target_index": 0, "result_index": 0, "miss": 0,
+                "message": message, "value": value, **kw}  # fmt: skip
+
+    put(con, "actions", [
+        act(21, 10 * S, MOB, 11, action_id=500, ready_ms=S), act(22, 12 * S, MOB, 1), act(23, 14 * S, MOB, 1),
+        act(24, 15 * S, me, 1), act(25, 16 * S, me, 3), act(26, 17 * S, me, 4),
+        act(27, 15 * S + 100, me, 1, resend=True), act(28, 20 * S, MOB, 11, action_id=272),
+        act(29, 22 * S, MOB, 1), act(39, 39 * S, me, 1),
+        act(40, 40 * S, MOB, 11, action_id=501, ready_ms=2 * S),
+        act(50, 50 * S, MOB, 11, action_id=500, ready_ms=S),
+    ])  # fmt: skip
+    put(con, "action_results", [
+        res(22, 12 * S, MOB, 1, 1, 50), res(23, 14 * S, MOB, 1, 15, 0), res(24, 15 * S, me, 1, 1, 90),
+        res(25, 16 * S, me, 3, 185, 500), res(25, 16 * S, me, 3, 185, 9, result_index=1),
+        res(26, 17 * S, me, 4, 2, 300), res(27, 15 * S + 100, me, 1, 1, 90),
+        res(28, 20 * S, MOB, 11, 185, 80),
+        res(29, 22 * S, MOB, 1, 15, 0, react_message=33), res(39, 39 * S, me, 1, 1, 90),
+    ])  # fmt: skip
+    run(con, None, "g", units={"bestiary"})
+    got = records(con, "SELECT tp_gain FROM bestiary_fights WHERE capture_id = 'g'")
+    # From 21 (10 s) to 40's start (38 s): rounds 22, 23, 29; hits 22 and the Ranged Attack; taken 24, the
+    # weapon skill once, and the counter; one spell. The hit at 39 came after 40's start. None from 40 to 50.
+    keys = ("idx", "ms", "rounds", "own", "hit", "spell")
+    assert got == [{"tp_gain": [dict(zip(keys, (40, 28 * S, 3, 2, 3, 1), strict=True)),
+                                dict(zip(keys, (50, 9 * S, 0, 0, 0, 0), strict=True))]}]  # fmt: skip
