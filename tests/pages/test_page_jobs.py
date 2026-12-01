@@ -129,6 +129,8 @@ def test_a_mob_whose_tp_moves_keep_coming_with_too_little_tp_behind_them_has_fas
         {**fight, "capture_id": "b", "idx": 3, "fight_key": 3, "tp_gain": moves[2]},
         # The same mob in a capture where it ran normal: 20 more auto-attack intervals, no move short.
         {**fight, "capture_id": "b", "idx": 4, "fight_key": 4, "tp_gain": [{**gain(False), "idx": 400}]},
+        # Only a Ranged Attack after its first move: no stretch ends in this fight.
+        {**fight, "capture_id": "b", "idx": 5, "fight_key": 5, "tp_gain": [{**gain(True, 272), "idx": 500}]},
     ])  # fmt: skip
     got = [(r["sign"], r["id"], r["jobs"], r["n"], r["of"], len(r["proofs"]))
            for r in ask(con, "bestiary_jobs", zone=ZONE, name="Hydra")]  # fmt: skip

@@ -121,7 +121,7 @@ CREATE OR REPLACE FUNCTION tp_stretches AS (g, first, free) -> arraySlice(arrayM
     arraySum(arrayMap(x -> tupleElement(x, 'hit'), arraySlice(g, q + 1, p - q))),
     arraySum(arrayMap(x -> tupleElement(x, 'spell'), arraySlice(g, q + 1, p - q)))),
     'Tuple(idx Int64, id Nullable(Int64), ms Int64, rounds UInt64, own UInt64, hit UInt64, spell UInt64)'),
-  tp_ends(g, free), arrayPushFront(arrayPopBack(tp_ends(g, free)), 0)),
+  tp_ends(g, free), arraySlice(arrayPushFront(tp_ends(g, free), 0), 1, length(tp_ends(g, free)))),
   if(tp_free(first) OR has(free, first), 2, 1));
 -- The TP a stretch explains, at the mob's delay: its own hits at mob_tp, each hit it took at 170 (a mob gains the
 -- attacker's base TP plus 30; 170 is a two-handed weapon's, more than most), and each damaging spell at 100. A
