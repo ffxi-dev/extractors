@@ -107,6 +107,11 @@ CREATE OR REPLACE FUNCTION tp_free AS (id) -> tp_ranged(id) OR id IN (688, 1008,
   2020, 691, 1011, 692, 1012, 693, 1013, 694, 1014, 695, 1015, 740, 1016, 696, 1018, 711, 712, 735, 736, 737, 738,
   739, 1019, 730, 1020, 3175, 731, 2105, 732, 734, 1933, 3481, 1934, 1935, 2710, 1893, 3482, 3479, 697, 698, 699,
   700, 701, 702, 703, 704, 705, 706, 707, 708, 709, 710, 713, 714, 715, 716, 733, 1017);
+-- Elemental magic: the spells retail-resources' spells give skill ElementalMagic (tiers, -ga, -ja, -ra, ancient
+-- magic, Meteor, Comet, Impact, the elemental DoTs, helixes). elemental_celerity sets them apart.
+CREATE OR REPLACE FUNCTION spell_elemental AS (id) -> id BETWEEN 144 AND 215 OR id IN (218, 219, 244, 503)
+  OR id BETWEEN 235 AND 240 OR id BETWEEN 278 AND 285 OR id BETWEEN 496 AND 501 OR id BETWEEN 828 AND 839
+  OR id BETWEEN 849 AND 854 OR id BETWEEN 865 AND 870 OR id BETWEEN 885 AND 892;
 -- The places in tp_gain (bestiary_fights) of the moves that cost TP: not tp_free, nor in free.
 CREATE OR REPLACE FUNCTION tp_ends AS (g, free) -> arrayFilter(i -> NOT (tp_free(tupleElement(g[i], 'id'))
   OR has(free, tupleElement(g[i], 'id'))), arrayEnumerate(g));

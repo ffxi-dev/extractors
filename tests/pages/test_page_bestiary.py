@@ -585,6 +585,43 @@ def test_a_mob_whose_spells_all_run_fast_may_have_fast_cast(con):
     assert orc["fast_cast"] == []
 
 
+def test_a_mob_whose_elemental_magic_alone_runs_fast_may_have_elemental_celerity(con):
+    """Elemental magic against mobs under 50 casting it, the rest against the same: Goblin (75) casts Fire and
+    Choke at 0.8 of Bat's, Crab's, and Eft's and Sleep at 1.0, so it may have Elemental Celerity; Fire III,
+    which no mob under 50 casts, is carried up by each caster's speed on Fire (4,800 ms at 0.8 is 6,000).
+    Chainspell's near-instant casts leave it alone. Orc's Fast Cast speeds Sleep as much as Fire, and Yagudo
+    is under 50, where no job holds the trait."""
+    fire, fire3, choke, sleep = 144, 146, 237, 253
+
+    def mob(at, name, level, by_spell):
+        times = [{"id": s, "ready": ms, "gap": None} for s, mss in by_spell.items() for ms in mss]
+        return defeat("a", at, mob_name=name, name=name, level=level, cast_times=times)
+
+    fights = [mob(100 * i, name, 40, {fire: [2000] * 3, choke: [2400] * 3, sleep: [2500] * 3})
+              for i, name in enumerate(("Bat", "Crab", "Eft"), 1)]  # fmt: skip
+    fights += [mob(900, "Goblin", 75, {fire: [1600] * 3 + [100] * 3, choke: [1920] * 3, fire3: [4800] * 3,
+                                       sleep: [2500] * 3}),
+               mob(1000, "Imp", 80, {fire: [1600] * 3, fire3: [4800] * 3, sleep: [2500] * 3}),
+               mob(1100, "Orc", 75, {fire: [1600] * 3, fire3: [4800] * 3, sleep: [2000] * 3}),
+               mob(1200, "Yagudo", 40, {fire: [1600] * 3, sleep: [2500] * 3})]  # fmt: skip
+    facts(con, fights)
+    got = records(con, "SELECT * FROM elemental_celerity ORDER BY mob_name")
+    assert [(r["mob_name"], r["spells"], r["casts"], r["ratio"], r["elemental"], r["other"], r["other_casts"],
+             r["ref_band"]) for r in got] == [("Goblin", 3, 9, 0.8, 0.8, 1.0, 3, 0),
+                                              ("Imp", 2, 6, 0.8, 0.8, 1.0, 3, 0)]  # fmt: skip
+    (goblin,) = page(con, "bestiary_mob", ZONE, "Goblin")
+    assert [tuple(x.values()) for x in goblin["celerity"]] == [(3, 9, 0.8, 0.8, 1.0, 3, 0)]
+    (orc,) = page(con, "bestiary_mob", ZONE, "Orc")
+    assert orc["celerity"] == [], "Fast Cast speeds every spell"
+    # The job sign: BLM from 50, GEO from 55, its packets the mob's elemental casts.
+    at = 4  # Goblin's fight
+    cast = {"capture_id": "a", "idx": at, "ts_ms": 0, "client_version": "v", "actor_id": MOB, "category": 4}
+    put(con, "actions", [{**cast, "action_id": s, "resend": False} for s in (fire, sleep)])
+    got = [(r["sign"], r["id"], r["jobs"], r["n"], r["of"], r["proofs"])
+           for r in page(con, "bestiary_jobs", ZONE, "Goblin") if r["sign"] == "celerity"]  # fmt: skip
+    assert got == [("celerity", 20, ["BLM", "GEO"], 3, 9, [f"https://lens.sruon.dev/c/a#packet={at}"])]
+
+
 def test_an_items_drop_rate_is_its_mob_cards(con):
     """The owner's Items page: a Dropped by row reads each Treasure Hunter level as the mob card's Drops does,
     a Rare item's kills it was held or unknown at left out."""

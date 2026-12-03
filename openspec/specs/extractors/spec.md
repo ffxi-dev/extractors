@@ -39,7 +39,7 @@ The bestiary SHALL give a TP move no hit and no crit when the same mob used Migh
 - **THEN** it counts as a hit and a crit
 
 ### Requirement: A mob page reads its job signs
-The bestiary_jobs page query SHALL give, per card (model), each sign a mob's kept fights show of a job: Double Attack (3 or more of 30 or more rounds whose first swing hit swung twice), Triple Attack (2 or more of 30 rounds swung 3 or more times), Zanshin (the mob card's Possible Zanshin rule), fists or two weapons (an off-hand swing in half of 20 rounds), Kick Attacks (3 or more kicks, 3% of 30 rounds), Guard and Counter (3 or more, 1% of 200 swings at it), ranged attacks (3 or more: RNG, COR, NIN, THF), a pet (the entity after it, named as a mob's wyvern, avatar or elemental, or automaton: DRG, SMN, PUP; none for a mob named as a pet), a "Resist!" to a status, each spell it cast, the fast_cast view's mob, and each job's two-hour or ability it used. A double or triple in over 60% of rounds is the mob's kind's attack and gives no sign. Each sign SHALL name the jobs that give it at the mob's top level (BG Wiki's job traits, blue magic left out; a spell's jobs from retail-resources' spells, as spell_jobs), its count and its chances, and up to 3 of its packets as Lens links. A resist trait no job holds names none.
+The bestiary_jobs page query SHALL give, per card (model), each sign a mob's kept fights show of a job: Double Attack (3 or more of 30 or more rounds whose first swing hit swung twice), Triple Attack (2 or more of 30 rounds swung 3 or more times), Zanshin (the mob card's Possible Zanshin rule), fists or two weapons (an off-hand swing in half of 20 rounds), Kick Attacks (3 or more kicks, 3% of 30 rounds), Guard and Counter (3 or more, 1% of 200 swings at it), ranged attacks (3 or more: RNG, COR, NIN, THF), a pet (the entity after it, named as a mob's wyvern, avatar or elemental, or automaton: DRG, SMN, PUP; none for a mob named as a pet), a "Resist!" to a status, each spell it cast, the fast_cast view's mob, the elemental_celerity view's mob (BLM from 50, GEO from 55, its packets its elemental casts), and each job's two-hour or ability it used. A double or triple in over 60% of rounds is the mob's kind's attack and gives no sign. Each sign SHALL name the jobs that give it at the mob's top level (BG Wiki's job traits, blue magic left out; a spell's jobs from retail-resources' spells, as spell_jobs), its count and its chances, and up to 3 of its packets as Lens links. A resist trait no job holds names none.
 
 #### Scenario: Ark Angel MR
 - **WHEN** a mob swings 3 times in 95 of 2,114 rounds, meets Gravity and Slow with "Resist!", and uses Perfect Dodge and Charm
@@ -56,6 +56,21 @@ The bestiary_jobs page query SHALL give, per card (model), each sign a mob's kep
 #### Scenario: A Dragoon's wyvern
 - **WHEN** the entity after Mamool Ja Spearman is Mamool Ja's Wyvern
 - **THEN** its signs hold a pet, wyvern, naming DRG, its packet the wyvern's first update
+
+### Requirement: A mob page reads Elemental Celerity
+The elemental_celerity view SHALL list each mob of top level 50 or more (or unknown) whose elemental magic (retail-resources' skill ElementalMagic) finishes faster than its other spells, each cast against its spell's reference: the median of each mob's median cast time among 3 or more mobs under level 50, 1 s or longer; for a spell no 3 mobs under 50 cast, the median of each caster's cast over its elemental speed on referenced spells, 3 or more casters; else the lowest ten-level band 3 mobs cast it in, which counts only for a mob with no elemental spell referenced otherwise and names that band. A cast under 30% of its spell's median or reference is left out. A mob passes when the median of its elemental casts over the median of its other casts is 0.92 or less, and its elemental casts at or under 0.92 of its other median clearly outnumber its other casts there (95% Wilson intervals apart). The mob page SHALL give the view's row.
+
+#### Scenario: A Black Mage kind
+- **WHEN** a level 75 mob casts Fire and Choke at 0.8 of three level 40 mobs' casts, Sleep at theirs, and Fire III, which no mob under 50 casts, at 4,800 ms beside two other casters at 0.8 on Fire
+- **THEN** it has Elemental Celerity at 0.8 over 3 spells, Fire III's reference 6,000 ms
+
+#### Scenario: Fast Cast
+- **WHEN** a mob casts Fire and Sleep both at 0.8
+- **THEN** it has no Elemental Celerity
+
+#### Scenario: Under 50
+- **WHEN** a level 40 mob casts Fire at 0.8 and Sleep at 1.0
+- **THEN** it has no Elemental Celerity: no job holds the trait under 50
 
 ### Requirement: A mob page reads fast TP and moves that cost no TP
 The bestiary SHALL keep, per fight, each TP move after the fight's first (tp_gain): its mob skill, the time from the previous move to this one's start (its readies, else the move), the mob's rounds at the recorder, its own hits (a Ranged Attack's counted after it), the hits it took (melee, ranged, a counter, and one per weapon skill, damaging ability, or trust's or pet's move), and the damaging spells it took, resends left out. A stretch's explained TP is its own hits at the mob's TP a hit (mob_tp, by the card's median delay), 170 a hit taken, and 100 a damaging spell; a stretch scores when the mob swung at the recorder through half of it or more, 2 rounds or more. A move that costs no TP (Ranged Attack, a job's two-hour or ability: tp_free) leaves the mob's TP as it was, so the stretches join across it (tp_stretches).
