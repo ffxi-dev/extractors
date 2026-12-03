@@ -1,6 +1,6 @@
 """The views over the derived tables, which store.setup makes again from this code each time, so a changed
-definition takes effect: every fight as the mob pages count it, each way an item came, a mob's fast cast,
-and each TP move's figures."""
+definition takes effect: every fight as the mob pages count it, each way an item came, a mob's Fast Cast
+and Elemental Celerity, and each TP move's figures."""
 
 from ffxi_extractors.extract import LENS
 from ffxi_extractors.facts.bestiary_mobs import FLAGGED
@@ -108,6 +108,71 @@ SELECT zone_id, mob_name, toUInt64(count()) AS spells, sum(casts) AS casts,
   round(quantileExact(0.75)(r) - quantileExact(0.25)(r), 2) AS spread
 FROM pr GROUP BY zone_id, mob_name
 HAVING spells >= 2 AND ratio <= 0.88 AND fast * 3 >= spells * 2 AND spread <= 0.15""",
+    # Mobs whose elemental magic finishes faster than their other spells, each against other mobs' casts of
+    # it: they may have Elemental Celerity, a BLM trait from 50 (-10%, -5% more each 10 levels to -30% at 90)
+    # and a GEO one from 55, which only elemental magic (spell_elemental) takes. A spell's reference is the
+    # median of each mob's median cast time among mobs under level 50 (their top level), 3 or more of them,
+    # who cannot hold it; 1 s or longer. Higher tiers no mob under 50 casts: each mob's elemental speed on
+    # those spells (its median cast over the reference) carries the reference up, the spell's median of
+    # each caster's cast over its speed, 3 or more casters. A spell neither reaches takes the lowest ten-level
+    # band 3 mobs cast it in (ref_band, 50 for 50 to 59): that band's BLMs may hold the trait, which lowers
+    # the bar, so it counts only for a mob with no elemental spell referenced otherwise. A cast under 30% of
+    # the spell's median or of its reference is Chainspell or a mis-paired start, left out (one mob's
+    # instant casts can set a rare spell's median); an interrupted cast has no time.
+    # elemental and other: the median of each cast's time over its reference, elemental magic and the rest;
+    # ratio is the one over the other, so Fast Cast, which speeds both, leaves it at 1. A mob of top level
+    # 50 or more (or unknown) passes at a ratio of 0.92 or less when its elemental casts at or under 0.92 of
+    # its other median clearly outnumber its other casts there (95% Wilson intervals apart), as Zanshin's
+    # rule reads a second swing. Studied on prod (Scholar's elemental-celerity, 2026-12-03): the passing
+    # mobs' median runs 11% faster at 50 to 59, 16% at 60s, 19% at 70s, 26% at 80s, 30% from 90, retail's
+    # steps; Red Mage kinds with Fast Cast stay near 1. ponytail: every spell's reference on each read, as
+    # fast_cast.
+    f"""CREATE OR REPLACE VIEW elemental_celerity AS
+WITH bm AS (
+  SELECT zone_id, mob_name, maxMerge(level_hi) AS top, sumMapIfMerge(cast_ready) AS m FROM bestiary_mobs FINAL
+  WHERE capture_id NOT IN {FLAGGED} GROUP BY zone_id, mob_name
+),
+cr AS (SELECT zone_id, mob_name, top, k.1 AS spell, k.2 AS ms, n, spell_elemental(spell) AS el
+  FROM bm ARRAY JOIN m.1 AS k, m.2 AS n),
+rough AS (SELECT spell, quantileExactWeighted(0.5)(ms, n) AS r FROM cr GROUP BY spell),
+ok AS (SELECT cr.* FROM cr JOIN rough USING spell WHERE ms >= 0.3 * r),
+pm AS (SELECT zone_id, mob_name, any(top) AS top, spell, any(el) AS el,
+    quantileExactWeighted(0.5)(ms, n) AS med
+  FROM ok GROUP BY zone_id, mob_name, spell),
+under AS (SELECT spell, quantileExact(0.5)(med) AS ref FROM pm WHERE top < 50 GROUP BY spell
+  HAVING count() >= 3 AND ref >= 1000),
+speed AS (SELECT ok.zone_id AS zone_id, ok.mob_name AS mob_name,
+    quantileExactWeighted(0.5)(ok.ms / u.ref, ok.n) AS f
+  FROM ok JOIN under u USING spell WHERE ok.el AND ok.ms >= 0.3 * u.ref GROUP BY zone_id, mob_name),
+carried AS (SELECT pm.spell AS spell, quantileExact(0.5)(pm.med / speed.f) AS ref
+  FROM pm JOIN speed USING (zone_id, mob_name) WHERE pm.el AND pm.spell NOT IN (SELECT spell FROM under)
+  GROUP BY spell HAVING count() >= 3 AND ref >= 1000),
+bd AS (SELECT spell, toInt64(intDiv(top, 10) * 10) AS band, quantileExact(0.5)(med) AS r FROM pm
+  WHERE top >= 50 GROUP BY spell, band HAVING count() >= 3),
+banded AS (SELECT spell, argMin(r, band) AS ref, min(band) AS from_band FROM bd
+  WHERE spell NOT IN (SELECT spell FROM under) AND spell NOT IN (SELECT spell FROM carried) GROUP BY spell
+  HAVING ref >= 1000),
+rf AS (SELECT spell, ref, toInt64(0) AS from_band FROM under UNION ALL SELECT spell, ref, 0 FROM carried
+  UNION ALL SELECT spell, ref, from_band FROM banded),
+pc AS (SELECT ok.zone_id AS zone_id, ok.mob_name AS mob_name, ok.top AS top, ok.spell AS spell, ok.el AS el,
+    ok.n AS n, ok.ms / rf.ref AS r, rf.from_band AS from_band
+  FROM ok JOIN rf USING spell WHERE ok.ms >= 0.3 * rf.ref),
+cl AS (SELECT zone_id, mob_name, countIf(el AND from_band = 0) > 0 AS clean FROM pc
+  GROUP BY zone_id, mob_name),
+pu AS (SELECT pc.* FROM pc JOIN cl USING (zone_id, mob_name)
+  WHERE NOT pc.el OR pc.from_band = 0 OR NOT cl.clean),
+mob AS (SELECT zone_id, mob_name, any(top) AS top, uniqExactIf(spell, el) AS spells, sumIf(n, el) AS casts,
+    quantileExactWeightedIf(0.5)(r, n, el) AS er, sumIf(n, NOT el) AS other_casts,
+    quantileExactWeightedIf(0.5)(r, n, NOT el) AS nr, maxIf(from_band, el) AS ref_band
+  FROM pu GROUP BY zone_id, mob_name HAVING casts > 0 AND other_casts > 0),
+sh AS (SELECT zone_id, mob_name, coalesce(sumIf(pu.n, pu.el AND pu.r <= 0.92 * mob.nr), 0) AS ef,
+    coalesce(sumIf(pu.n, NOT pu.el AND pu.r <= 0.92 * mob.nr), 0) AS nf
+  FROM pu JOIN mob USING (zone_id, mob_name) GROUP BY zone_id, mob_name)
+SELECT zone_id, mob_name, toUInt64(spells) AS spells, toUInt64(casts) AS casts, round(er / nr, 2) AS ratio,
+  round(er, 2) AS elemental, round(nr, 2) AS other, toUInt64(other_casts) AS other_casts, ref_band
+FROM mob JOIN sh USING (zone_id, mob_name)
+WHERE (top >= 50 OR top IS NULL) AND er / nr <= 0.92
+  AND tupleElement(wilson(ef, casts, 1.96), 'lo') > tupleElement(wilson(nf, other_casts, 1.96), 'hi')""",
     # Each way the captures saw an item come to hand, a row per kind and place, Flagged captures left out,
     # item 0 for every item. drop: a mob's claimed kills and items per Treasure Hunter level (-1 unknown) from
     # bestiary_mobs, as its card reads them, rows [th, kills, items, kills a Rare item's rate counts], and

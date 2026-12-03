@@ -8,6 +8,8 @@
 -- "Resist!" (trait_resist) to a status, of the casts of its spells, jobs none when no job has the trait
 -- (gear or the mob's kind); spell: a spell it cast, idle or in a fight, id the spell, jobs those that learn
 -- it by its level; fast_cast: the fast_cast view's mob, id the percent faster, n its spells, of its casts;
+-- celerity: the elemental_celerity view's mob, its elemental magic faster than its other spells (Elemental
+-- Celerity: BLM from 50, GEO from 55), id the percent faster, n its elemental spells, of their casts;
 -- ranged: its ranged attacks (3 or more), n the shots; pet: the entity after it in a capture, named as a
 -- mob's wyvern, avatar or elemental, or automaton (status), whose id is a pet's slot, n the captures that saw
 -- it; two_hour and ability: a job's two-hour or ability used as a TP move, id the mob skill, which a mob of
@@ -31,6 +33,7 @@ tr AS (SELECT * FROM VALUES('sign String, status String, job String, level Int32
   ('double', '', 'WAR', 25), ('triple', '', 'THF', 55), ('zanshin', '', 'SAM', 20), ('kicks', '', 'MNK', 51),
   ('two_hands', '', 'MNK', 1), ('two_hands', '', 'PUP', 1), ('two_hands', '', 'NIN', 10),
   ('two_hands', '', 'DNC', 20), ('two_hands', '', 'THF', 83), ('fast_cast', '', 'RDM', 15),
+  ('celerity', '', 'BLM', 50), ('celerity', '', 'GEO', 55),
   ('guard', '', 'MNK', 1), ('guard', '', 'PUP', 1), ('counter', '', 'MNK', 10),
   ('ranged', '', 'RNG', 1), ('ranged', '', 'COR', 1), ('ranged', '', 'NIN', 1), ('ranged', '', 'THF', 1),
   ('pet', 'wyvern', 'DRG', 1), ('pet', 'avatar', 'SMN', 1), ('pet', 'automaton', 'PUP', 1),
@@ -124,6 +127,10 @@ fcp AS (SELECT model, arraySlice(arraySort(x -> cityHash64(x), groupArray(u)), 1
   FROM ca ARRAY JOIN proofs AS u GROUP BY model),
 fc AS (SELECT toInt64(round((1 - ratio) * 100)) AS id, spells, casts FROM fast_cast
   WHERE zone_id = {zone:Int64} AND mob_name = {name:String}),
+ecp AS (SELECT model, arraySlice(arraySort(x -> cityHash64(x), groupArray(u)), 1, 3) AS proofs
+  FROM ca ARRAY JOIN proofs AS u WHERE spell_elemental(id) GROUP BY model),
+ec AS (SELECT toInt64(round((1 - ratio) * 100)) AS id, spells, casts FROM elemental_celerity
+  WHERE zone_id = {zone:Int64} AND mob_name = {name:String}),
 -- A job's two-hour or ability, by the mob skill ids retail sends for it.
 ab AS (SELECT model, t.id AS id, count() AS n,
     arraySlice(arraySort(x -> cityHash64(x), groupArray(concat('https://lens.sruon.dev/c/', capture_id, '#packet=',
@@ -188,6 +195,9 @@ GROUP BY sp.model, sp.id HAVING notEmpty(groupArrayIf(sj.job, lv.top IS NULL OR 
 UNION ALL
 SELECT g.model, 'fast_cast', fc.id, '', g.jobs, toInt64(fc.spells), toInt64(fc.casts), coalesce(fcp.proofs, [])
 FROM fc CROSS JOIN gated g LEFT JOIN fcp ON fcp.model = g.model WHERE g.sign = 'fast_cast'
+UNION ALL
+SELECT g.model, 'celerity', ec.id, '', g.jobs, toInt64(ec.spells), toInt64(ec.casts), coalesce(ecp.proofs, [])
+FROM ec CROSS JOIN gated g LEFT JOIN ecp ON ecp.model = g.model WHERE g.sign = 'celerity'
 UNION ALL
 SELECT ab.model, if(ab.id IN (688, 1008, 689, 1010, 2777, 690, 1009, 303, 2020, 691, 1011, 692, 1012, 693, 1013,
     694, 1014, 695, 1015, 740, 1016, 696, 1018, 735, 736, 737, 738, 739, 1019, 730, 1020, 3175, 731, 2105, 732,
