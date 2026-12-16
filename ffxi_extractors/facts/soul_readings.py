@@ -12,7 +12,8 @@ from ffxi_extractors.extract import ONE, Column, Derived, Table
 W = "bitAnd(ifNull(params[{i}], 0), 4294967295)"
 w = [W.format(i=i) for i in range(1, 9)]
 # Event 112's feral skill stream: 7 entries of 19 bits, the first 5 bits the top of word 1, the rest words
-# 2 to 5, as soul_reflectors reads the same bits from exdata bytes 8 to 23.
+# 2 to 5, as soul_reflectors reads the same bits from exdata bytes 8 to 23. ClickHouse evaluates both arms
+# of the if for every k, so the unused arm's shift is clamped to 0 at k = 0 rather than reach -5.
 REST = (
     f"toUInt128({w[3]}) + bitShiftLeft(toUInt128({w[4]}), 32)"
     f" + bitShiftLeft(toUInt128({w[5]}), 64) + bitShiftLeft(toUInt128({w[6]}), 96)"
@@ -20,7 +21,7 @@ REST = (
 ENTRY = (
     f"arrayMap(k -> toInt64(if(k = 0,"
     f" bitOr(bitShiftRight({w[2]}, 27), bitShiftLeft(bitAnd({REST}, 16383), 5)),"
-    f" bitAnd(bitShiftRight({REST}, 19 * k - 5), 524287))), range(7))"
+    f" bitAnd(bitShiftRight({REST}, greatest(19 * k - 5, 0)), 524287))), range(7))"
 )
 
 SQL = f"""
@@ -72,7 +73,7 @@ FROM events WHERE {ONE} AND zone_id = 71 AND event_id = 112 AND kind = 'start'
 
 class SoulReadings(Derived):
     name = "soul_readings"
-    version = 1
+    version = 2
     doc = "Each soul plate or reflector a Colosseum counter read back to the character, decoded."
     reads = frozenset({"events", "trades", "souls"})
     order = "kind, idx"

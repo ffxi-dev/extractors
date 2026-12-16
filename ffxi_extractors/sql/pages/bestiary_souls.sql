@@ -1,9 +1,10 @@
 -- A mob page's Soul Plates: what plates of this mob carry, the reflectors forged from them, and what the
 -- Pankration counters read back, over every capture but Flagged ones.
--- A plate is the mob's when a trapper's hit tied it on camera in this zone (trapped = 1; the hit's mob by
--- name, or by the plate's own packed name when no update named the mob), or when its packed name is the
--- page's name with spaces and punctuation left out, cut to 16 characters; the name tier (trapped = 0) says
--- nothing about the zone, so another zone's mob of the same name shows it too.
+-- A plate is the mob's when a trapper's hit tied it on camera in this zone (trapped = 1; the hit's mob
+-- packed like the page's name, since the world's names drop the spaces the bestiary keeps, or the plate's
+-- own packed name when no update named the mob), or when its packed name is the page's name with spaces and
+-- punctuation left out, cut to 16 characters; the name tier (trapped = 0) says nothing about the zone, so
+-- another zone's mob of the same name shows it too.
 -- Reflectors and the counters' readouts carry no name, only pool_id: the plates' pools tie them to the mob.
 -- part: plate (one per distinct plate content, n its captures), reflector (one per pet: pool and name words,
 -- its newest state), reading (a Colosseum counter's readout: the mob's main and support job, family, FP),
@@ -11,10 +12,12 @@
 WITH
   substring(replaceRegexpAll({name:String}, '[^0-9A-Za-z]', ''), 1, 16) AS packed,
   flagged AS (SELECT capture_id FROM capture_trust FINAL WHERE trust = 'flagged'),
-  p AS (SELECT *, coalesce(zone_id = {zone:Int64} AND coalesce(mob_name = {name:String}, name = packed), 0)
+  p AS (SELECT *, coalesce(zone_id = {zone:Int64}
+        AND substring(replaceRegexpAll(coalesce(mob_name, name), '[^0-9A-Za-z]', ''), 1, 16) = packed, 0)
       AS trapped
     FROM soul_plates WHERE capture_id NOT IN flagged
-      AND (coalesce(zone_id = {zone:Int64} AND mob_name = {name:String}, 0) OR name = packed)),
+      AND (name = packed OR coalesce(zone_id = {zone:Int64}
+        AND substring(replaceRegexpAll(mob_name, '[^0-9A-Za-z]', ''), 1, 16) = packed, 0))),
   pools AS (SELECT DISTINCT pool_id FROM p WHERE pool_id IS NOT NULL),
   r AS (SELECT * FROM soul_reflectors WHERE capture_id NOT IN flagged AND pool_id IN pools),
   d AS (SELECT * FROM soul_readings WHERE capture_id NOT IN flagged

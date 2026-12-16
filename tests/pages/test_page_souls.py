@@ -15,9 +15,10 @@ def fill(con):
     plate = {"container": 0, "item_index": 53, "item_id": 2477, "name": "TinyMandragora", "pool_id": 193,
              "level": 1, "skill_id": 455, "fp": 8, "quality": 7}  # fmt: skip
     put(con, "soul_plates", [
-        # Trapped on camera: the strongest tie, its Lens link the trapper's hit.
+        # Trapped on camera: the strongest tie, its Lens link the trapper's hit. The world names the mob
+        # without the bestiary's spaces, so the tie packs both sides.
         {**plate, "capture_id": "a", "idx": 1042, "ts_ms": 1, "trap_idx": 1034, "mob_id": MOB,
-         "mob_name": "Tiny Mandragora", "zone_id": ZONE},
+         "mob_name": "TinyMandragora", "zone_id": ZONE},
         # Trapped with no update naming the mob: the packed name and the hit's zone still tie it.
         {**plate, "capture_id": "b", "idx": 6, "ts_ms": 2, "trap_idx": 5, "mob_id": MOB, "zone_id": ZONE},
         # The same plate listed in another capture: a name match only.
@@ -26,6 +27,9 @@ def fill(con):
         {**plate, "capture_id": "b", "idx": 8, "ts_ms": 3, "name": "WildRabbit", "pool_id": 9},
         # Flagged: left out.
         {**plate, "capture_id": "f", "idx": 9, "ts_ms": 4},
+        # Another mob, tied only by its trapper's hit, the world naming it without the page's space.
+        {**plate, "capture_id": "a", "idx": 60, "ts_ms": 5, "trap_idx": 58, "mob_id": MOB + 1,
+         "mob_name": "HerculesBeetle", "zone_id": 2, "name": "HerculesBeetle", "pool_id": 228},
     ])  # fmt: skip
     reflector = {"container": 0, "item_index": 76, "name_first": 4, "name_second": 16, "pool_id": 193,
                  "exp": 0, "discipline": 0, "temperament": 14, "aggressiveness": 10}  # fmt: skip
@@ -78,6 +82,14 @@ def test_the_mob_page_ties_plates_reflectors_and_readouts_to_the_mob(con):
     assert names[("pankration", 455)] == "Beast Killer" and names[("family", 67)] == "mandragora"
     assert ("pankration", 7) in names and ("pankration", 31) in names, "the jobs' words"
     assert ("pankration", 9) not in names
+
+
+def test_a_trapped_mob_the_world_names_without_the_pages_space_is_still_trapped(con):
+    fill(con)
+    rows = ask(con, "bestiary_souls", zone=2, name="Hercules Beetle")
+    plates = [r for r in rows if r["part"] == "plate"]
+    assert len(plates) == 1 and plates[0]["trapped"] == 1
+    assert plates[0]["lens_url"].endswith("/c/a#packet=58"), "the Lens link opens the trapper's hit"
 
 
 def test_a_mob_with_no_plate_shows_nothing(con):
