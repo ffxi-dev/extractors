@@ -18,6 +18,7 @@ from ffxi_extractors.extractors.items.fishing import Fishing
 from ffxi_extractors.extractors.items.holdings import Holdings
 from ffxi_extractors.extractors.items.obtained import Obtained
 from ffxi_extractors.extractors.items.shops import Shops
+from ffxi_extractors.extractors.items.souls import Souls
 from ffxi_extractors.extractors.items.synths import Synths
 from ffxi_extractors.extractors.items.trades import Trades
 from ffxi_extractors.extractors.progress.battlefields import Battlefields
@@ -52,6 +53,7 @@ ALL = (
     Drops,
     Obtained,
     Holdings,
+    Souls,
     Spawns,
     Levels,
     Weather,

@@ -47,6 +47,18 @@
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
+  "REKHtyr36p1K/besieged": {
+    "rows": 6,
+    "sha256": "e57896b471823516dc622bd4c262303b6109db0b7fff01c82b4d1b2667ffda44"
+  },
+  "REKHtyr36p1K/conquest": {
+    "rows": 2,
+    "sha256": "6898f7419a49501d9220134af21dd27abe67577a42e7bd8a4b05ce66a066cb07"
+  },
+  "REKHtyr36p1K/conquest_regions": {
+    "rows": 38,
+    "sha256": "02119a9c906e170a05d91cd49c0824a23ba27bed0f3e8feed39c47bd11a7ee2e"
+  },
   "YXIPfxMfkyHC/besieged": {
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -116,6 +128,18 @@
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "olmBrnSZGz49/conquest_regions": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/besieged": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/conquest": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/conquest_regions": {
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },

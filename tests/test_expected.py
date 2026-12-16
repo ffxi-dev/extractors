@@ -29,6 +29,8 @@ COVER = (
     "hVXwkR1mvjaE",  # defeats
     "olmBrnSZGz49",  # log_changes
     "uL6HBRU0q4Yi",  # digs
+    "REKHtyr36p1K",  # soul_plates, trapped on camera
+    "rjBCnJNPPbJJ",  # soul_reflectors, soul_readings
 )
 CAPTURES = ((MEMORIA, "m"), (CAPTAIN, "c"), *((DATA / f"{cid}.xicap", cid) for cid in COVER))
 # A derived fact's rows, in a fixed order.
@@ -48,6 +50,7 @@ ORDER = {
     "npc_trades": "idx",
     "npc_shops": "idx, item_id, price",
     "recipes": "crystal_id, ingredients",
+    "soul_readings": "kind, idx",
     "capture_finds": "kind, zone_id, subject, thing, fight_key",
 }
 # bestiary_mobs holds aggregate states: compare what they finalise to.

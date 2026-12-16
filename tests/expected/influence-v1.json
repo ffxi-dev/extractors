@@ -47,6 +47,18 @@
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
+  "REKHtyr36p1K/campaign": {
+    "rows": 2,
+    "sha256": "b0180c56806e14a21b93f1f7d5c2a03929d5d3e6de05a46845722fde8e796fec"
+  },
+  "REKHtyr36p1K/campaign_areas": {
+    "rows": 52,
+    "sha256": "c490d5553446dc0311d14f1f1ec000bbfe2f35c6f61f50f9bd24cda81f95332d"
+  },
+  "REKHtyr36p1K/colonization": {
+    "rows": 16,
+    "sha256": "50b85193a35992125ccc759e44b991b4b16c858a65bd23dd0af8efb1870f39f0"
+  },
   "YXIPfxMfkyHC/campaign": {
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -116,6 +128,18 @@
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
   "olmBrnSZGz49/colonization": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/campaign": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/campaign_areas": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/colonization": {
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },

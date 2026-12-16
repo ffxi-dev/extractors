@@ -37,6 +37,7 @@ KINDS = {
     "abilities": ("ability", "id", "name"), "statuses": ("status", "id", "name"),
     "mob_skills": ("mob_skill", "id", "name"), "quests": ("quest", "id", "name"),
     "missions": ("mission", "id", "name"), "battle_messages": ("battle_message", "id", "text"),
+    "pankration": ("pankration", "id", "name"), "monster_families": ("family", "id", "name"),
 }  # fmt: skip
 MONTHS = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
                                        "Nov", "Dec"), 1)}  # fmt: skip

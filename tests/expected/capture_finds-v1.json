@@ -15,6 +15,10 @@
     "rows": 8,
     "sha256": "e1fac31abaa79a1f40590d8c2a074e5c38e8e8ff77c2ec89046c77e88d38132b"
   },
+  "REKHtyr36p1K/capture_finds": {
+    "rows": 56,
+    "sha256": "6210b18ba01fe1bf208bc5de3da9b86f1b3a90649a2a86517b3765d7caefa635"
+  },
   "YXIPfxMfkyHC/capture_finds": {
     "rows": 3,
     "sha256": "dd1a4e41af000ea08b3890931f5dc1420a5a8a4832cf6f411edaaaf7a072092d"
@@ -38,6 +42,10 @@
   "olmBrnSZGz49/capture_finds": {
     "rows": 2,
     "sha256": "db7325e80095331129b6d7e4bfc26f094f036bba6bd7413333a137bc70adaf6c"
+  },
+  "rjBCnJNPPbJJ/capture_finds": {
+    "rows": 3,
+    "sha256": "fe313fefa2e91e73e813c1104e8e84c989c6603328df50fc31c25ed0c2046d6b"
   },
   "uL6HBRU0q4Yi/capture_finds": {
     "rows": 18,

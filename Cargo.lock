@@ -319,6 +319,7 @@ dependencies = [
  "xc-obtained",
  "xc-party",
  "xc-shops",
+ "xc-souls",
  "xc-spawns",
  "xc-synths",
  "xc-trades",
@@ -562,6 +563,13 @@ dependencies = [
 
 [[package]]
 name = "xc-shops"
+version = "0.1.0"
+dependencies = [
+ "xc-core",
+]
+
+[[package]]
+name = "xc-souls"
 version = "0.1.0"
 dependencies = [
  "xc-core",
