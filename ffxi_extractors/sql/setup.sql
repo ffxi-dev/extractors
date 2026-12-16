@@ -165,6 +165,11 @@ CREATE OR REPLACE VIEW spell_jobs AS SELECT release, id, name AS job, toInt32(lo
 CREATE OR REPLACE VIEW ability_names AS SELECT release, id, name FROM names_one WHERE kind = 'ability';
 CREATE OR REPLACE VIEW status_names AS SELECT release, id, name, name_passive FROM names_one WHERE kind = 'status';
 CREATE OR REPLACE VIEW mob_skill_names AS SELECT release, id, name FROM names_one WHERE kind = 'mob_skill';
+-- The client's Pankration string table: feral skill names, which soul_plates' and soul_reflectors' skill ids
+-- name (455 Beast Killer), not mob skills. Ids 1 to 18 read "Main Job: <job>", 31 to 48 "Support Job: <job>".
+CREATE OR REPLACE VIEW pankration_names AS SELECT release, id, name FROM names_one WHERE kind = 'pankration';
+-- The client's monster family names (67 mandragora), as The Colosseum's readouts name a kind.
+CREATE OR REPLACE VIEW family_names AS SELECT release, id, name FROM names_one WHERE kind = 'family';
 CREATE OR REPLACE VIEW quest_names AS SELECT release, log_id, log, id, name FROM names_one WHERE kind = 'quest';
 CREATE OR REPLACE VIEW mission_names AS SELECT release, log_id, log, id, name FROM names_one WHERE kind = 'mission';
 -- The client's text for each message id 0x028 and 0x029 send, its blanks as tokens ("{actor}"): the grammar is
