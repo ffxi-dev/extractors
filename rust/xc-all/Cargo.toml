@@ -36,6 +36,7 @@ xc-synths = { path = "../extractors/synths" }
 xc-drops = { path = "../extractors/drops" }
 xc-trades = { path = "../extractors/trades" }
 xc-holdings = { path = "../extractors/holdings" }
+xc-souls = { path = "../extractors/souls" }
 # B6 entities: looks, entity_changes, levels, spawns, weather, zones
 xc-looks = { path = "../extractors/looks" }
 xc-entity-changes = { path = "../extractors/entity_changes" }

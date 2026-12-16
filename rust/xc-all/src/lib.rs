@@ -32,6 +32,7 @@ pub fn all() -> Vec<Box<dyn Extractor>> {
         Box::new(xc_drops::Drops::default()),
         Box::new(xc_trades::Trades::default()),
         Box::new(xc_holdings::Holdings::default()),
+        Box::new(xc_souls::Souls::default()),
         // B6 entities: looks, entity_changes, levels, spawns, weather, zones
         Box::new(xc_looks::Looks::default()),
         Box::new(xc_entity_changes::EntityChanges::default()),
