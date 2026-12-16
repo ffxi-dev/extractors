@@ -15,6 +15,10 @@
     "rows": 1,
     "sha256": "e801e1382acb52b53b2684d5a502e341d7f2a624404058ffa8838d3670252f6b"
   },
+  "REKHtyr36p1K/holdings": {
+    "rows": 1044,
+    "sha256": "d4f884ed9cc43b24e10413e6b8df7d6775d1b4dc3d8b14127e390fa592707c8d"
+  },
   "YXIPfxMfkyHC/holdings": {
     "rows": 30,
     "sha256": "1c2415ab31b47e0f8e27460b09898a2a466704888538eef30779fccec2d9c45b"
@@ -38,6 +42,10 @@
   "olmBrnSZGz49/holdings": {
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/holdings": {
+    "rows": 415,
+    "sha256": "72ec8f9aaa6146c384af9da652faee6bfd4a96dd4d195bd68a2892399f1a90ce"
   },
   "uL6HBRU0q4Yi/holdings": {
     "rows": 536,

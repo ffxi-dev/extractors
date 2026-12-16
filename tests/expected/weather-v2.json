@@ -15,6 +15,10 @@
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
+  "REKHtyr36p1K/weather": {
+    "rows": 2,
+    "sha256": "f93ec7cc8f485b53928f3d7eb4efc95fbbec57f6bf29571d8fb8855830a1467b"
+  },
   "YXIPfxMfkyHC/weather": {
     "rows": 1,
     "sha256": "6477cb046dfabdf2ec0231b7443baaefc924a007456909f3d8afe83df63fd7ce"
@@ -36,6 +40,10 @@
     "sha256": "7e62a9730cffe1a8d91413aa214789402e1fa207a19ff43d036ac3be01feee13"
   },
   "olmBrnSZGz49/weather": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/weather": {
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },

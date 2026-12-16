@@ -15,6 +15,10 @@
     "rows": 1,
     "sha256": "5ccdcecf78ee5455449a58f4861eb62023d2f8cbdd2a8a6bc3fcaa0aa754ec5e"
   },
+  "REKHtyr36p1K/npc_events": {
+    "rows": 2,
+    "sha256": "c49d2a16308bd96d89c8df2978d388143098c33cb6eb5837d30e0de9ce244ae4"
+  },
   "YXIPfxMfkyHC/npc_events": {
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -38,6 +42,10 @@
   "olmBrnSZGz49/npc_events": {
     "rows": 2,
     "sha256": "b53e33f5d823d34bbf226ced2d1899d333572f08a1bcee280046f460334c8dc8"
+  },
+  "rjBCnJNPPbJJ/npc_events": {
+    "rows": 4,
+    "sha256": "6d2ee0b38cb8c2c493cc18bf0ff7bc83200fc8a48c265d72dd969490b5743404"
   },
   "uL6HBRU0q4Yi/npc_events": {
     "rows": 4,

@@ -15,6 +15,10 @@
     "rows": 12,
     "sha256": "220cdef963ce3f96f66152d22525a95f7ce4416e6393e0a04f3292d36360264f"
   },
+  "REKHtyr36p1K/entity_looks": {
+    "rows": 338,
+    "sha256": "6caa1ed7b71c2f91e9942d407eead9df18aef12536c858d06273e3118fff8ce1"
+  },
   "YXIPfxMfkyHC/entity_looks": {
     "rows": 8,
     "sha256": "ecefd8b941419786b87c4a3f11520f86748d57253ee048510c39689f281b915f"
@@ -38,6 +42,10 @@
   "olmBrnSZGz49/entity_looks": {
     "rows": 4,
     "sha256": "4c0266982c2402c9fabc5e986c8cb5f4e57daf778319cd8183de987ff7847ec1"
+  },
+  "rjBCnJNPPbJJ/entity_looks": {
+    "rows": 24,
+    "sha256": "0785deec27fc3cf0e37e6c390569f783239bb9526fe3bc2684794ca220f1d1ef"
   },
   "uL6HBRU0q4Yi/entity_looks": {
     "rows": 135,

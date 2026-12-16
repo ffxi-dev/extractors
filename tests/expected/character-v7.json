@@ -47,6 +47,18 @@
     "rows": 20,
     "sha256": "4b343649443e5a48d170e69ef2360319ccce3d0677722deb337ed58dee48c84b"
   },
+  "REKHtyr36p1K/character": {
+    "rows": 5,
+    "sha256": "a2514e7dbf3c63bf9f911d0c387af228c3e53a76dee8c3484e2318907815b944"
+  },
+  "REKHtyr36p1K/character_gear": {
+    "rows": 317,
+    "sha256": "fb64f0cb6dbbc566861ae42842101cf64a1e1fef91587159cf70f9f9a3bc275a"
+  },
+  "REKHtyr36p1K/character_params": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
   "YXIPfxMfkyHC/character": {
     "rows": 1,
     "sha256": "236f0a5e5dfadc940d5a37babba015790b698daa26e13196e4cad05b93b9605f"
@@ -118,6 +130,18 @@
   "olmBrnSZGz49/character_params": {
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/character": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "rjBCnJNPPbJJ/character_gear": {
+    "rows": 60,
+    "sha256": "1aac4128989142f0ce6ca8d8d5c910cf8b6b7432d1858f6622fe6083f128041b"
+  },
+  "rjBCnJNPPbJJ/character_params": {
+    "rows": 92,
+    "sha256": "e4c80f60ef49cdb17a80296b62052d3c0690ad06fd42d22169666d57fb64e8d5"
   },
   "uL6HBRU0q4Yi/character": {
     "rows": 12,
