@@ -103,6 +103,23 @@ The bestiary_steals page query SHALL give, per ability, success, item, and Petra
 - **WHEN** a Mug takes a Petra
 - **THEN** it is a row of its own, with no gil
 
+### Requirement: A mob page reads its Soul Plates
+The souls unit SHALL decode each Soul, Gauger, or Fiend Plate and each Soul Reflector a bag slot of the character's takes or changes to (0x020), a zone-in's list of the same giving no row, by the layout The Colosseum's events 111 and 112 read the same words with: a plate's packed monster name, pool id, level, feral skill, FP, and quality; a reflector's name words, pool id, exp, discipline, temperament, aggressiveness, level, and feral skills. A plate landing within 30 s of a Soultrapper's or Fiendtrapper's hit (0x028, category 5, message 515, its value the plate) on a mob whose name packs to the plate's SHALL carry the hit's packet, mob, name, and zone; a hit on a mob named otherwise, or a plate later than that, carries none. The soul_readings fact SHALL decode what the Colosseum counters read back (zone 71: event 111 a traded plate's appraisal, tied to the trade's plate by its slot; event 112 a reflector's confirmation, whose parameters hold its exdata words, the monster's main and support job, its born-with skills, its family, and its FP). Feral skill ids SHALL name the client's Pankration string table (pankration_names), families family_names.
+
+The bestiary_souls page query SHALL give, over no Flagged capture: the mob's plates, one row per distinct content, tied by a trapper's hit in the page's zone (trapped = 1) or by packed name alone (trapped = 0, which says nothing of the zone); the reflectors whose pool its plates name, one row per pool and name words at its newest state; the counters' readouts for those pools or that packed name; and a name row for every Pankration and family id the parts use, in the newest release involved. No plate, no rows.
+
+#### Scenario: A plate trapped on camera
+- **WHEN** a Soultrapper hits Tiny Mandragora (message 515) and a Soul Plate packing TinyMandragora lands in the bag 8 packets later
+- **THEN** the mob's page gives the plate with its level, skill, FP, and quality, trapped, its Lens link the hit
+
+#### Scenario: A zone-in lists the plate again
+- **WHEN** the next zone-in lists the same plate in the same slot
+- **THEN** no new row
+
+#### Scenario: A reflector read back
+- **WHEN** the owner trades the reflector to a Colosseum counter and asks for its data
+- **THEN** the readout gives the monster's main and support job, family, FP, and skills, tied by its pool
+
 ### Requirement: Names give each spell's jobs
 The names load SHALL keep, for each release, each spell's jobs and the level each learns it at (spells' level_required, MON left out), as names of kind spell_job, which the spell_jobs view reads: release, id, job, level.
 
