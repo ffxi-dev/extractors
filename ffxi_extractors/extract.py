@@ -34,6 +34,11 @@ class Table:
 # Where Lens opens a capture: append the capture id, then "#packet=" and the packet's idx.
 LENS = "https://lens.sruon.dev/c/"
 
+# Where Mogsafe's capture page replays a capture: append the capture id, then "#at=" and a Unix ms the
+# replay opens at, paused. REPLAY_LEAD_MS before the packet gives a viewer the run-up to it.
+REPLAY = "https://mogsafe.sruon.dev/captures/"
+REPLAY_LEAD_MS = 5000
+
 # Every extractor row carries these, before its own columns.
 COMMON = (
     Column("capture_id", pa.string(), "The Mogsafe capture the row came from.", null=False),

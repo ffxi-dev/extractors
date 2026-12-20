@@ -219,6 +219,26 @@ def test_kills_alone_equal_a_full_run(con):
     assert rows(con, "SELECT * EXCEPT lens_url FROM kills ORDER BY idx, mob_id") == full
 
 
+def test_rows_link_lens_and_the_replay(con):
+    run(con, MEMORIA, "m")
+    [(idx, ts, lens, replay)] = rows(con, "SELECT idx, ts_ms, lens_url, replay_url FROM zones LIMIT 1")
+    assert lens == f"https://lens.sruon.dev/c/m#packet={idx}"
+    assert replay == f"https://mogsafe.sruon.dev/captures/m#at={ts - 5000}"
+    run(con, CAPTAIN, "c")
+    [(f_ts, f_lens, f_replay)] = rows(con, "SELECT ts_ms, lens_url, replay_url FROM bestiary LIMIT 1")
+    assert f_lens.startswith("https://lens.sruon.dev/c/c#packet=")
+    assert f_replay == f"https://mogsafe.sruon.dev/captures/c#at={f_ts - 5000}"
+
+
+def test_setup_adds_a_link_a_table_was_made_without(con):
+    """replay_url came after the tables: CREATE IF NOT EXISTS leaves an existing table alone, so setup adds
+    a missing link column too."""
+    run(con, MEMORIA, "m")
+    con.command("ALTER TABLE zones DROP COLUMN replay_url")
+    store.setup(con)
+    assert value(con, "SELECT replay_url LIKE 'https://mogsafe.sruon.dev/captures/m#at=%' FROM zones LIMIT 1")
+
+
 def test_a_table_made_under_another_order_is_sorted_again_with_its_rows(con):
     """entity_changes was sorted by entity first, so each capture's lookup read every capture's rows: setup
     copies a table made under another ORDER BY into one sorted as the code says, rows and all, once."""

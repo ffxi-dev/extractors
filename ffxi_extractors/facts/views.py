@@ -2,7 +2,7 @@
 definition takes effect: every fight as the mob pages count it, each way an item came, a mob's Fast Cast
 and Elemental Celerity, and each TP move's figures."""
 
-from ffxi_extractors.extract import LENS
+from ffxi_extractors.extract import LENS, REPLAY, REPLAY_LEAD_MS
 from ffxi_extractors.facts.bestiary_mobs import FLAGGED
 
 MOVE = "{move:UInt32}"  # tp_move_figures' parameter: 0 for every move
@@ -15,7 +15,8 @@ VIEWS = (
 SELECT * EXCEPT (zone_release, zone, recorder_number, k_owner, k_copies), coalesce(model_id, -1) AS model,
   capture_id = k_owner AS kept, k_copies AS copies,
   coalesce(toString(nullIf(recorder_number, 0)), capture_id) AS recorder_id,
-  concat('{LENS}', capture_id, '#packet=', toString(idx)) AS lens_url
+  concat('{LENS}', capture_id, '#packet=', toString(idx)) AS lens_url,
+  concat('{REPLAY}', capture_id, '#at=', toString(ts_ms - {REPLAY_LEAD_MS})) AS replay_url
 FROM (SELECT * FROM bestiary_fights WHERE capture_id NOT IN {FLAGGED}) b
 LEFT JOIN (SELECT fight_key, min(capture_id) AS k_owner, arraySort(groupUniqArray(capture_id)) AS k_copies
   FROM bestiary_fights WHERE capture_id NOT IN {FLAGGED} GROUP BY fight_key) k USING (fight_key)

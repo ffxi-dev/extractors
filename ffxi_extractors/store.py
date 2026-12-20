@@ -18,7 +18,7 @@ import clickhouse_connect
 import pyarrow as pa
 
 from ffxi_extractors.decode import TABLES
-from ffxi_extractors.extract import COMMON, LENS, Column, Table
+from ffxi_extractors.extract import COMMON, LENS, REPLAY, REPLAY_LEAD_MS, Column, Table
 from ffxi_extractors.extractors import ALL
 from ffxi_extractors.facts import DERIVED
 from ffxi_extractors.facts.bestiary_mobs import partners, reroll
@@ -247,18 +247,25 @@ def setup(con, keep: bool = False) -> None:
     for t in BASE.values():
         _create(con, t.name, columns(t.columns), t.order, t.engine, keep and t.name in DECODE)
     have = set(rows(con, "SELECT table, name FROM system.columns WHERE database = currentDatabase()"))
-    lens = f", lens_url String ALIAS concat('{LENS}', capture_id, '#packet=', toString(idx))"
+    # Each row's links, computed at read: its packet in Lens, and Mogsafe's replay just before it.
+    links = (
+        ("lens_url", f"String ALIAS concat('{LENS}', capture_id, '#packet=', toString(idx))"),
+        (
+            "replay_url",
+            f"String ALIAS concat('{REPLAY}', capture_id, '#at=', toString(ts_ms - {REPLAY_LEAD_MS}))",
+        ),
+    )
     for x in ALL:
         for t in x.tables:
             cols = [(c.name, ch_type(c)) for c in t.columns]
             _create(
                 con,
                 t.name,
-                columns(COMMON) + "".join(f", `{c}` {typ}" for c, typ in cols) + lens,
+                columns(COMMON) + "".join(f", `{c}` {typ}" for c, typ in [*cols, *links]),
                 t.order,
                 keep=keep,
             )
-            for c, typ in cols:
+            for c, typ in [*cols, *links]:
                 if (t.name, c) not in have:
                     con.command(f"ALTER TABLE {t.name} ADD COLUMN IF NOT EXISTS `{c}` {typ}")
             for index in t.indexes:
