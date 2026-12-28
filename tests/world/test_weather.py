@@ -1,4 +1,4 @@
-"""weathertrack's port on decoded fields, the weather names, and each zone's timeline."""
+"""weathertrack's port on decoded fields, and the weather names."""
 
 from conftest import drive, rows
 
@@ -24,9 +24,6 @@ def test_weather_at_zone_in_and_changes():
 def test_weather_names_are_lsbs(con):
     names = dict(rows(con, "SELECT id, name FROM weather_names"))
     assert len(names) == 20 and (names[0], names[4], names[19]) == ("None", "Hot spell", "Darkness")
-
-
-EPOCH, CYCLE = 1009810800000, 2160 * 1440  # LSB's vanadiel_epoch; the weather cycle in Vana'diel minutes
 
 
 def test_the_weather_before_a_zone_in_or_a_change_ran_until_it():
