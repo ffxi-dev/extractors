@@ -219,37 +219,10 @@ CREATE OR REPLACE VIEW weather_names AS SELECT toInt64(i - 1) AS id, w[i] AS nam
   'Wind', 'Gales', 'Snow', 'Blizzards', 'Thunder', 'Thunderstorms', 'Auroras', 'Stellar glare', 'Gloom',
   'Darkness'] AS w) ARRAY JOIN arrayEnumerate(w) AS i;
 
--- Each weather a zone had, once however many captures saw it, but Flagged ones'. 0x00A and 0x057 say when it
--- began as a Vana'diel minute of the zone's 2160-day weather cycle, 3,110,400 minutes, which repeats exactly
--- (cocosolos' WeatherWatch), so the cycle that holds it is the one nearest the packet's own time: 25 Vana'diel
--- minutes a minute, from LSB's vanadiel_epoch. A row's previous weather ran from previous_start until it began.
-CREATE OR REPLACE VIEW weather_starts AS
-WITH w AS (
-  SELECT zone_id, weather_id, previous_id, capture_id, ts_ms, vana_minute(ts_ms) AS now_min,
-    now_min - ((((now_min - start_time) % 3110400) + 4665600) % 3110400 - 1555200) AS vmin,
-    vmin - (((start_time - previous_start) % 3110400) + 3110400) % 3110400 AS prev_vmin
-  FROM weather
-  WHERE zone_id IS NOT NULL AND capture_id NOT IN (SELECT capture_id FROM capture_trust FINAL WHERE trust = 'flagged')
-),
-s AS (
-  SELECT zone_id, weather_id, vmin, CAST(NULL, 'Nullable(Int64)') AS end_vmin, capture_id, ts_ms FROM w
-  UNION ALL
-  SELECT zone_id, assumeNotNull(previous_id), assumeNotNull(prev_vmin), vmin, capture_id, ts_ms FROM w
-  WHERE previous_id IS NOT NULL AND prev_vmin IS NOT NULL AND prev_vmin < vmin
-)
-SELECT zone_id, weather_id, vmin, vmin % 3110400 AS tick, intDiv(vmin, 3110400) AS cycle, min(end_vmin) AS end_vmin,
-  count() AS seen, uniqExact(capture_id) AS captures, argMin(capture_id, ts_ms) AS first_capture, min(ts_ms) AS first_ms
-FROM s GROUP BY zone_id, weather_id, vmin;
-
--- The zone's timeline: each tick of the cycle a weather was seen to begin at, over every cycle seen, with how
--- long it ran when the next weather's packet named it as the one before. A tick whose cycles disagree on the
--- weather or its length lists each.
-CREATE OR REPLACE VIEW weather_timeline AS
-SELECT zone_id, tick, argMax(weather_id, seen) AS weather_id, arraySort(groupUniqArray(weather_id)) AS weathers,
-  max(end_vmin - vmin) AS minutes, arraySort(groupUniqArrayIf(end_vmin - vmin, end_vmin IS NOT NULL)) AS lengths,
-  uniqExact(cycle) AS cycles, sum(seen) AS seen, argMin(first_capture, first_ms) AS first_capture,
-  min(first_ms) AS first_ms
-FROM weather_starts GROUP BY zone_id, tick;
+-- The weather forecast's cycle views are retired: the 2160-day cycle did not hold, so the forecast came
+-- down (Scholar's drop-weather-forecast). The weather table keeps what the captures saw.
+DROP VIEW IF EXISTS weather_timeline SYNC;
+DROP VIEW IF EXISTS weather_starts SYNC;
 
 -- Conquest regions by the index 0x05E sends them in, from LSB's data/enums/region.yaml (LandSandBoat/server
 -- commit 2baf9d4a24); retail-resources does not publish them.
