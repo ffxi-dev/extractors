@@ -161,14 +161,19 @@ def solve(shots: list[dict]) -> tuple[list[dict], list[dict]]:
         s, mab = min(cals, key=lambda c: (-totals[c], c[1], c[0]))
         for mob, rows in mobs.items():
             ties = views[(s, mab)][mob]
-            if not ties:
+            # Judged across the calibrations that explain the mob at all: one explaining none of its
+            # shots argues against itself, not for another MDB. The value the most agree on wins; a
+            # spread of 2 or less across them is calibration slack, shown in lo and hi, while a wider
+            # one (a resisted shot read as more MDB) marks the mob ambiguous.
+            seen = [set(views[c][mob]) for c in cals if views[c][mob]]
+            if not seen:
                 continue
-            # The value the most calibrations agree on; more than one left standing marks it ambiguous.
-            support = Counter(m for c in cals for m in views[c][mob])
+            union = set().union(*seen)
+            support = Counter(m for one in seen for m in one)
             peak = max(support.values())
             agreed = sorted(m for m, n in support.items() if n == peak)
-            est = agreed[0] if agreed[0] in ties else ties[0]
-            ambiguous = len(ties) > 1 or len(agreed) > 1 or any(est not in views[c][mob] for c in cals)
+            est = agreed[0] if agreed[0] in ties or not ties else ties[0]
+            ambiguous = max(union) - min(union) > 2
             rows_out = []
             for r in rows:
                 cand = explain(r["damage"], s, mab, r["fs"])
@@ -177,7 +182,7 @@ def solve(shots: list[dict]) -> tuple[list[dict], list[dict]]:
                 rows_out.append({**r, "s": s, "mab": mab, "f": f, "resist": 1 / div, "mdb": fit,
                                  "exact": fit == est, "post_patch": r["ts_ms"] >= PATCH_MS})  # fmt: skip
             fits.extend(rows_out)
-            by_mob[mob].append({"est": est, "ambiguous": ambiguous, "rows": rows_out})
+            by_mob[mob].append({"est": est, "ambiguous": ambiguous, "slack": sorted(union), "rows": rows_out})
     return [_mob_row(mob, parts) for mob, parts in sorted(by_mob.items())], fits
 
 
@@ -188,6 +193,7 @@ def _mob_row(mob: tuple, parts: list[dict]) -> dict:
     best = max(parts, key=lambda p: (sum(r["exact"] for r in p["rows"]), len(p["rows"])))
     rows = [r for p in parts for r in p["rows"]]
     known = [r["mdb"] for r in rows if r["mdb"] is not None]
+    known += [m for p in parts if not p["ambiguous"] for m in p["slack"]]
     exact = [r for r in rows if r["exact"]]
     proofs = sorted(f"{LENS}{r['capture_id']}#packet={r['idx']}" for r in (exact or rows)[:3])
     return {

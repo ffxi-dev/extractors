@@ -66,6 +66,16 @@ def test_one_resisted_shot_is_ambiguous_but_a_full_hit_beside_it_resolves():
     assert (half["resist"], half["mdb"]) == (0.5, 0)
 
 
+def test_calibration_slack_without_a_day_variant_is_not_ambiguity():
+    # No day-boosted shot pins the calibration, so over a hundred survive. Every one that explains
+    # Teodor's 1418 says MDB 10; the few that explain none of his shots say nothing against it.
+    shots = [shot(n, mob, 1560) for n, mob in enumerate(("A", "B", "C", "A", "B", "C"))]
+    shots += [shot(10, "Teodor", 1418), shot(11, "Teodor", 1418)]
+    got = by_mob(quickdraw.solve(shots)[0])["Teodor"]
+    assert (got["est"], got["ambiguous"], got["exact"]) == (10, False, 2)
+    assert got["lo"] >= 8 and got["hi"] <= 12  # slack of a point or two widens the range, no more
+
+
 def test_a_group_without_three_anchor_mobs_estimates_nothing():
     mdb, fits = quickdraw.solve([shot(0, "A", 1560), shot(1, "A", 1560), shot(2, "B", 1560)])
     assert mdb == [] and fits == []

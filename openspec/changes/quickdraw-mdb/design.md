@@ -25,8 +25,12 @@ is the maximum against at least 3 distinct mobs is taken as MDB 0 (BG: enemies c
 Defense Bonus unless notorious). Every (S, MAB) with floor(S * (100 + MAB) / 100) equal to the anchor
 and explaining every anchor-mob shot exactly survives as a calibration; a day or weather variant on an
 anchor mob prunes them hard (the 2025 group's three anchor values leave exactly one). Per mob, each
-calibration's best MDB is the one explaining the most shots; estimates in practice agree across every
-surviving calibration, and disagreement marks the row ambiguous.
+calibration's best MDB is the one explaining the most shots. Agreement is judged across the
+calibrations that explain the mob at all (one explaining none of its shots argues against itself, not for
+another MDB): a spread of 2 or less among them is calibration slack, folded into lo and hi, while a wider
+one (a resisted shot read as more MDB) marks the row ambiguous. Without a day or weather variant the
+surviving calibrations' windows drift by a point or two, and a group pinned to one calibration has no
+slack at all.
 
 Ties within one calibration: repeated identical values also fit a lower MDB at a deeper resist (five
 1040s fit 50 unresisted and -25 at half), so with 2 or more agreeing shots the least-resisted,
