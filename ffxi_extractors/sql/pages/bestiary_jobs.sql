@@ -25,9 +25,20 @@
 -- Thresholds: 30 rounds and 3 doubles, 2 triples, 3 kicks at 3%; off hands in half of 20 rounds; 3 guards
 -- or counters at 1% of 200 swings at it.
 WITH
-f AS (SELECT capture_id, idx, end_idx, mob_id, model, level, rounds, first_swings, spells, idle_spells, taken, tp,
-    delays, tp_gain
-  FROM bestiary WHERE zone_id = {zone:Int64} AND mob_name = {name:String} AND kept),
+-- The mob's kept fights, from bestiary_fights directly: a CTE is run again at every reference, and the
+-- bestiary view's one-copy-per-fight join aggregates the whole archive each time, which put this query,
+-- alone in reading f some fifteen times, past the reader's memory. Copies of a fight share its zone and
+-- mob, so the owner is found within the mob's own rows, a primary key scan.
+f AS (SELECT b.capture_id AS capture_id, b.idx AS idx, b.end_idx AS end_idx, b.mob_id AS mob_id,
+    coalesce(b.model_id, -1) AS model, b.level AS level, b.rounds AS rounds, b.first_swings AS first_swings,
+    b.spells AS spells, b.idle_spells AS idle_spells, b.taken AS taken, b.tp AS tp, b.delays AS delays,
+    b.tp_gain AS tp_gain
+  FROM bestiary_fights b
+  JOIN (SELECT fight_key, min(capture_id) AS owner FROM bestiary_fights
+      WHERE zone_id = {zone:Int64} AND mob_name = {name:String}
+        AND capture_id NOT IN (SELECT capture_id FROM capture_trust FINAL WHERE trust = 'flagged')
+      GROUP BY fight_key) k ON k.fight_key = b.fight_key AND k.owner = b.capture_id
+  WHERE b.zone_id = {zone:Int64} AND b.mob_name = {name:String}),
 lv AS (SELECT model, max(level) AS top FROM f GROUP BY model),
 -- Each trait, the status a resist trait guards, and the jobs that hold it from a level (BG Wiki's job
 -- traits; blue magic's left out).

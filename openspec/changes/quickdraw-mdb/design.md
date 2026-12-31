@@ -63,3 +63,10 @@ way two_hour is: Tenzen carries 20 without being any of them.
 
 Per-element resist tiers (the 1/2 1/4 1/8 ladder per element is the mob's elemental resistance rank)
 read straight off quickdraw_fits by SQL when the owner wants them; nothing re-solves.
+
+The jobs query reads its fights CTE some fifteen times, and a CTE runs again at every reference. Reading
+the bestiary view there repeated its one-copy-per-fight join, an aggregation of the whole archive, each
+time, which outgrew the reader's memory as the archive did (2 GB, failing from 2026-12-29). The CTE now
+reads bestiary_fights itself and finds each fight's owner within the mob's own rows, a primary key scan:
+copies of a fight share its zone and mob. Same rows, about half the memory, measured on the production
+archive (1.0 to 1.25 GiB across Teodor, Goblin Leecher, and Lady Lilith).
