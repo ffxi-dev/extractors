@@ -113,8 +113,58 @@ NAMES_ONE = Table(
     ),
     order=NAMES_TABLE.order,
 )
+QUICKDRAW_MDB = Table(
+    "quickdraw_mdb",
+    "Each mob's Magic Defense Bonus, estimated from Quick Draw damage: one row per zone and mob name,"
+    " which quickdraw.fill writes whole.",
+    (
+        Column("zone_id", pa.int32(), "The zone.", null=False),
+        Column("mob_name", pa.string(), "The mob's name, as the bestiary's.", null=False),
+        Column("est", pa.int32(), "The estimate: the MDB the most shots fit exactly.", null=False),
+        Column("lo", pa.int32(), "The least MDB any shot fit: it can change mid-fight.", null=False),
+        Column("hi", pa.int32(), "The greatest.", null=False),
+        Column("shots", pa.int64(), "Clean recorder shots estimated from.", null=False),
+        Column("exact", pa.int64(), "Shots the estimate fits exactly.", null=False),
+        Column("unexplained", pa.int64(), "Shots no MDB fits, such as damage taken reduction.", null=False),
+        Column("captures", pa.int64(), "Captures the shots came from.", null=False),
+        Column(
+            "post_patch",
+            pa.int64(),
+            "Shots since 2025-08-12, when Quick Draw began obeying a mob's damage taken reduction,"
+            " which reads as extra MDB here.",
+            null=False,
+        ),
+        Column("ambiguous", pa.bool_(), "Whether other MDB values fit as well.", null=False),
+        Column("proofs", None, "Up to 3 shots in Lens.", ch="Array(String)"),
+    ),
+    order="zone_id, mob_name",
+)
+QUICKDRAW_FITS = Table(
+    "quickdraw_fits",
+    "Each Quick Draw shot quickdraw.fill solved, with its element and resist fraction, so per-element"
+    " resist tiers can be read later; written whole beside quickdraw_mdb.",
+    (
+        Column("capture_id", pa.string(), "The capture.", null=False),
+        Column("idx", pa.int64(), "The shot's packet, as quickdraw_shots has it.", null=False),
+        Column("ts_ms", pa.int64(), "The shot's time.", null=False),
+        Column("zone_id", pa.int32(), "The zone.", null=False),
+        Column("mob_name", pa.string(), "The mob.", null=False),
+        Column("element", pa.string(), "The shot's element.", null=False, low=True),
+        Column("damage", pa.int64(), "The damage dealt.", null=False),
+        Column("s", pa.int32(), "The calibrated base term S.", null=False),
+        Column("mab", pa.int32(), "The calibrated Magic Atk. Bonus.", null=False),
+        Column("f", pa.float32(), "The day and weather factor the fit used.", null=False),
+        Column(
+            "resist", pa.float32(), "The resist fraction the fit used: 1, 1/2, 1/4, 1/8, or 1/16.", null=False
+        ),
+        Column("mdb", pa.int32(), "The MDB fitting this shot; none fit when empty."),
+        Column("exact", pa.bool_(), "Whether the mob's estimate fits this shot.", null=False),
+        Column("post_patch", pa.bool_(), "Whether the shot is since 2025-08-12.", null=False),
+    ),
+    order="zone_id, mob_name, ts_ms",
+)
 # Every table that is not a unit's: the decoder's, the run records, and any a caller adds.
-BASE = {t.name: t for t in (*TABLES, RUNS, TRUST, NAMES_TABLE, NAMES_ONE)}
+BASE = {t.name: t for t in (*TABLES, RUNS, TRUST, NAMES_TABLE, NAMES_ONE, QUICKDRAW_MDB, QUICKDRAW_FITS)}
 DECODE = tuple(t.name for t in TABLES)
 # The tables of units that are not extractors or derived facts: the decoder, and any a caller adds.
 UNITS = {"decode": DECODE}

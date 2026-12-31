@@ -13,6 +13,7 @@ from ffxi_extractors.facts.named_entities import NamedEntities
 from ffxi_extractors.facts.npc_events import NpcEvents
 from ffxi_extractors.facts.npc_shops import NpcShops
 from ffxi_extractors.facts.npc_trades import NpcTrades
+from ffxi_extractors.facts.quickdraw import QuickdrawShots
 from ffxi_extractors.facts.recipes import Recipes
 from ffxi_extractors.facts.soul_readings import SoulReadings
 from ffxi_extractors.facts.steals import Steals
@@ -25,6 +26,7 @@ DERIVED = (
     Melee,
     TpUses,
     Steals,
+    QuickdrawShots,
     MobEvents,
     ExpKills,
     BestiaryLooks,

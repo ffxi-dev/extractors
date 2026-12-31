@@ -47,6 +47,18 @@
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
+  "PWEENJRddR1j/campaign": {
+    "rows": 1,
+    "sha256": "ac6162058912261a1ae2b61f45b559e278506745263d5c2dad9eae3b2b1c4580"
+  },
+  "PWEENJRddR1j/campaign_areas": {
+    "rows": 26,
+    "sha256": "34f1fa2ff65bc13a10a73f64afc2d484980ee829d92a0536274c5abebd54590c"
+  },
+  "PWEENJRddR1j/colonization": {
+    "rows": 8,
+    "sha256": "c2c334f7996c1cb13e1c68e5b0deb9f197ceb3784133e1787d16318b14cd057f"
+  },
   "REKHtyr36p1K/campaign": {
     "rows": 2,
     "sha256": "b0180c56806e14a21b93f1f7d5c2a03929d5d3e6de05a46845722fde8e796fec"
