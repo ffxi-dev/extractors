@@ -35,6 +35,11 @@ watched buff, by other players, or in flagged captures SHALL stay out.
 - **WHEN** a mob's only shot fits MDB 0 at half resist and MDB 100 full
 - **THEN** the row is ambiguous, and a full hit beside it resolves to 0
 
+#### Scenario: Calibration slack
+- **WHEN** no day or weather variant pins the calibration and every surviving calibration that explains
+  a mob's repeated shot reads it as MDB 10
+- **THEN** the estimate is 10, unambiguous, the drift of a point or two folded into lo and hi
+
 #### Scenario: MDB that moves mid-fight
 - **WHEN** a mob's shots fit 14 and then 20
 - **THEN** the estimate is the better-fitting value and lo to hi is 14 to 20
