@@ -31,6 +31,14 @@
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
+  "PWEENJRddR1j/events": {
+    "rows": 13,
+    "sha256": "fdf47edc674006e970c8c363a5a95dd25d86d04b982e645f52883b35c9dcf9cf"
+  },
+  "PWEENJRddR1j/log_changes": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
   "REKHtyr36p1K/events": {
     "rows": 49,
     "sha256": "f70e0ffa6db1be7063d232b721061bbf3105a608a8b08cae3e3dc4784919b224"

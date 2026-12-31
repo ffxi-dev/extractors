@@ -19,7 +19,9 @@
 -- it costs no TP, id the move, n its short uses, of its scored ones. Both at the card's median delay, with 20
 -- auto-attack intervals or more, Meikyo Shisui's fights and a mob named as a pet left out, and name no jobs.
 -- Moves that cost no TP (tp_free, and those shown) join the stretches around them (tp_stretches). A double or
--- triple in over 60% of rounds is the mob's kind's attack, no trait.
+-- triple in over 60% of rounds is the mob's kind's attack, no trait; mdb: the mob's estimated Magic Defense
+-- Bonus (quickdraw_mdb), id the estimate, n its exact shots, of the shots used, jobs those whose Magic
+-- Defense Bonus trait at the mob's top level gives it, which an NM's native value can mimic.
 -- Thresholds: 30 rounds and 3 doubles, 2 triples, 3 kicks at 3%; off hands in half of 20 rounds; 3 guards
 -- or counters at 1% of 200 swings at it.
 WITH
@@ -169,6 +171,23 @@ ft AS (SELECT s2.model AS model, toInt64(quantileExact(0.5)(e)) AS id, countIf(e
       '#packet=', toString(idx)), e < 1000)), 1, 3) AS proofs
   FROM s2 JOIN tgc ON tgc.model = s2.model GROUP BY s2.model
   HAVING tp_fast(n, of, uniqExact(capture_id, fidx), uniqExact(capture_id), any(tgc.caps_short))),
+-- Estimated Magic Defense Bonus (quickdraw_mdb), only when unambiguous with 2 exact shots or more. A
+-- weak hint like two_hour: few jobs hold the trait (Magic Defense Bonus: WHM from 10, RDM from 25, RUN
+-- from 10, BLU from 50 by set spells; BG Wiki and FFO agree, and both note PLD and NIN lack it), but an
+-- NM can carry any value natively, so it proves nothing. jobs are those whose trait at the mob's top
+-- level is the estimate; empty when no trait value matches (native, or gear).
+qm AS (SELECT est, shots, exact, proofs FROM quickdraw_mdb
+  WHERE zone_id = {zone:Int64} AND mob_name = {name:String} AND est > 0 AND NOT ambiguous AND exact >= 2),
+mt AS (SELECT * FROM VALUES('job String, level Int32, value Int32',
+  ('WHM', 10, 10), ('WHM', 30, 12), ('WHM', 50, 14), ('WHM', 70, 16), ('WHM', 81, 18), ('WHM', 91, 20),
+  ('RDM', 25, 10), ('RDM', 45, 12), ('RDM', 96, 14),
+  ('RUN', 10, 10), ('RUN', 30, 12), ('RUN', 50, 14), ('RUN', 70, 16), ('RUN', 76, 18), ('RUN', 91, 20),
+  ('RUN', 99, 22), ('BLU', 50, 10), ('BLU', 99, 12))),
+mj AS (SELECT model, arraySort(groupUniqArray(job)) AS jobs FROM (
+    SELECT lv.model AS model, mt.job AS job, maxIf(mt.value, lv.top IS NULL OR mt.level <= lv.top) AS v,
+      countIf(lv.top IS NULL AND mt.value = (SELECT any(est) FROM qm)) AS anyv
+    FROM mt CROSS JOIN lv GROUP BY model, job)
+  WHERE v = (SELECT any(est) FROM qm) OR anyv > 0 GROUP BY model),
 gated AS (SELECT sign, status, lv.model AS model,
     arraySort(groupArrayIf(job, job != '' AND (lv.top IS NULL OR level <= lv.top))) AS jobs
   FROM tr CROSS JOIN lv GROUP BY sign, status, model)
@@ -216,5 +235,9 @@ UNION ALL
 SELECT ft.model, 'fast_tp', ft.id, '', CAST([], 'Array(String)'), toInt64(ft.n), toInt64(ft.of), ft.proofs FROM ft
 UNION ALL
 SELECT fm.model, 'tp_free', toInt64(fm.move), '', CAST([], 'Array(String)'), toInt64(fm.s), toInt64(fm.n), fm.proofs
-FROM fm)
+FROM fm
+UNION ALL
+SELECT lv.model, 'mdb', toInt64(qm.est), '', coalesce(mj.jobs, CAST([], 'Array(String)')),
+  toInt64(qm.exact), toInt64(qm.shots), qm.proofs
+FROM qm CROSS JOIN lv LEFT JOIN mj ON mj.model = lv.model)
 ORDER BY model, sign, id, status

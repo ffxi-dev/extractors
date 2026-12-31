@@ -29,6 +29,7 @@ COVER = (
     "hVXwkR1mvjaE",  # defeats
     "olmBrnSZGz49",  # log_changes
     "uL6HBRU0q4Yi",  # digs
+    "PWEENJRddR1j",  # quickdraw_shots
     "REKHtyr36p1K",  # soul_plates, trapped on camera
     "rjBCnJNPPbJJ",  # soul_reflectors, soul_readings
 )
@@ -52,6 +53,7 @@ ORDER = {
     "recipes": "crystal_id, ingredients",
     "soul_readings": "kind, idx",
     "capture_finds": "kind, zone_id, subject, thing, fight_key",
+    "quickdraw_shots": "idx, target_id",
 }
 # bestiary_mobs holds aggregate states: compare what they finalise to.
 KEY = "zone_id, mob_name, model, capture_id"

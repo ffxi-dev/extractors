@@ -47,6 +47,18 @@
     "rows": 20,
     "sha256": "4b343649443e5a48d170e69ef2360319ccce3d0677722deb337ed58dee48c84b"
   },
+  "PWEENJRddR1j/character": {
+    "rows": 10,
+    "sha256": "631a673d96dbf7948e29d1e24063c0c3997ed49c39e5c4bd8f9f3bbba800ab71"
+  },
+  "PWEENJRddR1j/character_gear": {
+    "rows": 30,
+    "sha256": "dd5070df7d3b1306eb47ff2a5bf413f3c745a9008a42cafab114b9769e1a3444"
+  },
+  "PWEENJRddR1j/character_params": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
   "REKHtyr36p1K/character": {
     "rows": 5,
     "sha256": "a2514e7dbf3c63bf9f911d0c387af228c3e53a76dee8c3484e2318907815b944"
