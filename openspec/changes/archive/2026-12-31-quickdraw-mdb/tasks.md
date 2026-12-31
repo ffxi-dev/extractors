@@ -1,0 +1,6 @@
+# Tasks
+
+- [x] 1.1 `quickdraw_shots` records each shot with the recorder's gear, weather, day, and watched buffs. Verify `tests/facts/test_quickdraw.py`
+- [x] 1.2 `quickdraw.fill` anchors, calibrates, and writes `quickdraw_mdb` and `quickdraw_fits` whole, leaving out flagged, buffed, and strangers' shots. Verify `tests/test_quickdraw_fill.py`
+- [x] 1.3 `bestiary_quickdraw` answers the mdb row, sleeps, and dispels; `bestiary_jobs` adds the gated `mdb` sign. Verify `tests/pages/test_page_quickdraw.py`, `tests/pages/test_page_jobs.py`
+- [x] 1.4 On prod after the Scholar install: Lady Lilith 50, Tenzen 20, Ultima 14, an MDB 0 trash mob, a Light Shot sleep and a Dark Shot dispel example on live mob pages. Checked 2026-12-31 at v2.25.2: 81 mobs from 2,510 shots, the solver recovering the research's S=578 MAB=170 from first principles. Lady Lilith (zone 182) 50 with 5 of 5 exact; Tenzen (32) 20; Ultima (32) 14, ambiguous on its one shot; Ameretat (52) 0 with 23 of 23. Light Shot: Eschan Shadow Dragon (288) slept 157 times; Kindred Paladin (135) slept 7. Dark Shot: Kindred Paladin dispelled Shell 36 and Protect 15 of 51 attempts; Eschan Shadow Dragon lost Damage Spikes 28 times. The mdb job sign, after the calibration-slack fix and the jobs query memory fix: Teodor (259) 10 with no trait job at his level, Agonizer and Procreator (23) 12 naming RDM.
