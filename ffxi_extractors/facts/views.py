@@ -182,6 +182,17 @@ WHERE (top >= 50 OR top IS NULL) AND er / nr <= 0.92
     # or crate), place its name; steal; dig, rows [weather, weekday, hour]; synth: a recipe (ids: crystal,
     # then ingredients), rows [grade, results]; shop: an NPC's list, rows [price, nation rank, conquest rank];
     # trade: the event that answered a trade (trades' event_idx) and gave it (ids: items handed over, rows
+    # Which model plays which animation, summed over every capture, with a sample packet proving each row:
+    # the join of actions to entity_looks agents kept writing by hand, precomputed by model_actions.
+    f"""CREATE OR REPLACE VIEW model_animations AS
+SELECT * EXCEPT (sample),
+  concat('{LENS}', sample.1, '#packet=', toString(sample.2)) AS lens_url,
+  concat('{REPLAY}', sample.1, '#at=', toString(sample.3 - {REPLAY_LEAD_MS})) AS replay_url
+FROM (SELECT coalesce(model, -1) AS model, sub_kind, actor_is_mob, category, animation, sum(n) AS n,
+    uniqExact(capture_id) AS captures, arraySort(groupUniqArray(zone_id)) AS zones,
+    argMin((capture_id, idx, ts_ms), (capture_id, idx)) AS sample
+  FROM model_actions WHERE capture_id NOT IN {FLAGGED}
+  GROUP BY model, sub_kind, actor_is_mob, category, animation)""",
     # [quantities]); event: an NPC's event that gave it, log the quest or mission change it made, a gain
     # nothing else explains (no pool win, synthesis, dig, catch, or purchase of it): a Home Point's menu open
     # when a pool win or a guild purchase landed is no giver; fish: caught with a rod and bait (ids); other:

@@ -47,6 +47,7 @@ ORDER = {
     "bestiary_looks": "idx",
     "aggro": "idx",
     "aggro_passes": "idx, mob_id",
+    "model_actions": "zone_id, model, sub_kind, actor_is_mob, category, animation",
     "npc_events": "idx",
     "npc_trades": "idx",
     "npc_shops": "idx, item_id, price",
