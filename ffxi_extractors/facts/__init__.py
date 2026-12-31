@@ -9,6 +9,7 @@ from ffxi_extractors.facts.capture_finds import CaptureFinds
 from ffxi_extractors.facts.exp_kills import ExpKills
 from ffxi_extractors.facts.melee import Melee
 from ffxi_extractors.facts.mob_events import MobEvents
+from ffxi_extractors.facts.model_actions import ModelActions
 from ffxi_extractors.facts.named_entities import NamedEntities
 from ffxi_extractors.facts.npc_events import NpcEvents
 from ffxi_extractors.facts.npc_shops import NpcShops
@@ -28,6 +29,7 @@ DERIVED = (
     Steals,
     QuickdrawShots,
     MobEvents,
+    ModelActions,
     ExpKills,
     BestiaryLooks,
     Aggro,

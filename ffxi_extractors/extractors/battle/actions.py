@@ -85,7 +85,8 @@ class Actions(Extractor):
                     "resend",
                     pa.bool_(),
                     "Whether the same packet arrived within 500 ms before: a resend, not a second action."
-                    " The combat tables skip resends.",
+                    " Filter resend = 0 before counting, or counts are inflated. The combat tables skip"
+                    " resends.",
                 ),
             ),
             indexes=("action action_id TYPE bloom_filter GRANULARITY 1",),
