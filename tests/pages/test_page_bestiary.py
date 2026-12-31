@@ -623,7 +623,7 @@ def test_a_mob_whose_elemental_magic_alone_runs_fast_may_have_elemental_celerity
 
 
 def test_an_items_drop_rate_is_its_mob_cards(con):
-    """The owner's Items page: a Dropped by row reads each Treasure Hunter level as the mob card's Drops does,
+    """The item page's source: a Dropped by row reads each Treasure Hunter level as the mob card's Drops does,
     a Rare item's kills it was held or unknown at left out."""
     pole, scale = 21173, 640
     put(con, "names", [{"release": "r", "kind": "item_rare", "log_id": 0, "id": pole, "name": "Rare"}])
@@ -639,8 +639,9 @@ def test_an_items_drop_rate_is_its_mob_cards(con):
     (mob,) = page(con, "bestiary_mob", ZONE, "Goblin")
     card = {x["item"]: (x["n"], x["of"]) for x in mob["drops"][0]["items"]}
     for item in (pole, scale):
-        (row,) = [r for r in ask(con, "item_sources", item=item) if r["kind"] == "drop"]
-        assert (row["place"], row["zone"]) == ("Goblin", ZONE)
+        (row,) = records(con, "SELECT * FROM item_sources(item = {item:Int64}) WHERE kind = 'drop'",
+                         {"item": item})  # fmt: skip
+        assert (row["place"], row["zone_id"]) == ("Goblin", ZONE)
         assert [(th, n, of) for th, _, n, of in row["rows"]] == [(0, *card[item])], item
 
 
@@ -686,7 +687,7 @@ def test_an_item_lists_each_way_it_came_to_hand(con):
                           at_(40, 900, item_id=item, quantity=1),
                           at_(51, 951, item_id=item, quantity=1, source="pool", event_idx=50),
                           at_(61, 961, item_id=item, quantity=1, event_idx=50)])  # fmt: skip
-    rows = ask(con, "item_sources", item=item)
+    rows = records(con, "SELECT * FROM item_sources(item = {item:Int64})", {"item": item})
     got = {r["kind"]: r for r in rows}
     assert set(got) == {"drop", "chest", "steal", "dig", "synth", "shop", "trade", "event", "fish", "other"}
     drop = got["drop"]
@@ -701,9 +702,10 @@ def test_an_item_lists_each_way_it_came_to_hand(con):
     assert (event["place"], event["model"], event["log"]) == ("Rytaal", 9, "completed A Quest")
     assert got["fish"]["ids"] == [17386, 17407]
     assert got["other"]["n"] == 1, "the catch's gain is the catch, not another"
-    (listed,) = [r for r in ask(con, "items") if r["id"] == item]
-    kinds = ("drops", "chests", "steals", "digs", "synths", "shops", "trades", "events", "fish", "other")
-    assert [listed[k] for k in kinds] == [1] * 10
+    counts = ("SELECT kind, if(kind = 'other', sum(n), count()) AS n"
+              " FROM item_sources(item = {item:Int64}) GROUP BY kind")  # fmt: skip
+    listed = records(con, counts, {"item": item})
+    assert {r["kind"]: r["n"] for r in listed} == dict.fromkeys(got, 1), "the Items list's counts"
 
 
 def test_the_moves_list_reads_each_moves_proofs_by_a_join_not_from_one_map_per_row():
