@@ -47,6 +47,14 @@
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
+  "RpzlAK1broNC/events": {
+    "rows": 180,
+    "sha256": "3b1cc30c54f1f515d3cfe4f812e6f458f19e22db45707eec195871adad92a4e3"
+  },
+  "RpzlAK1broNC/log_changes": {
+    "rows": 0,
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
   "YXIPfxMfkyHC/events": {
     "rows": 12,
     "sha256": "3238a8a8b9d65452d78fe7ce027a34bd515994c74893b6f55c0c63182936bb26"

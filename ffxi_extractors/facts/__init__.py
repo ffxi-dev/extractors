@@ -6,6 +6,7 @@ from ffxi_extractors.facts.bestiary import Bestiary
 from ffxi_extractors.facts.bestiary_looks import BestiaryLooks
 from ffxi_extractors.facts.bestiary_mobs import BestiaryMobs
 from ffxi_extractors.facts.capture_finds import CaptureFinds
+from ffxi_extractors.facts.checks import CheckResults
 from ffxi_extractors.facts.exp_kills import ExpKills
 from ffxi_extractors.facts.melee import Melee
 from ffxi_extractors.facts.mob_events import MobEvents
@@ -28,6 +29,7 @@ DERIVED = (
     TpUses,
     Steals,
     QuickdrawShots,
+    CheckResults,
     MobEvents,
     ModelActions,
     ExpKills,

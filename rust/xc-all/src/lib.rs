@@ -11,7 +11,7 @@ pub fn all() -> Vec<Box<dyn Extractor>> {
         // B2 hp and effects
         Box::new(xc_hp::Hp::default()),
         Box::new(xc_effects::Effects::default()),
-        // B3 combat rounds: delay, fights, kills, mob_messages, immunity, defeats, evasion_skill
+        // B3 combat rounds: delay, fights, kills, mob_messages, immunity, defeats, evasion_skill, checks
         Box::new(xc_delay::Delay::default()),
         Box::new(xc_fights::Fights::default()),
         Box::new(xc_kills::Kills::default()),
@@ -19,6 +19,7 @@ pub fn all() -> Vec<Box<dyn Extractor>> {
         Box::new(xc_immunity::Immunity::default()),
         Box::new(xc_defeats::Defeats::default()),
         Box::new(xc_evasion::EvasionSkill),
+        Box::new(xc_checks::Checks::default()),
         // B4 events: events, obtained, keyitems, experience, battlefields
         Box::new(xc_events::Events::default()),
         Box::new(xc_obtained::Obtained::default()),

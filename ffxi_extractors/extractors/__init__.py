@@ -2,6 +2,7 @@
 fresh one per capture. Derived facts are in ffxi_extractors.facts."""
 
 from ffxi_extractors.extractors.battle.actions import Actions
+from ffxi_extractors.extractors.battle.checks import Checks
 from ffxi_extractors.extractors.battle.defeats import Defeats
 from ffxi_extractors.extractors.battle.delay import Delay
 from ffxi_extractors.extractors.battle.effects import Effects
@@ -64,6 +65,7 @@ ALL = (
     Synths,
     Effects,
     Defeats,
+    Checks,
     MobMessages,
     Battlefields,
     Experience,
