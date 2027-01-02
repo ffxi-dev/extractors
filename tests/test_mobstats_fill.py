@@ -164,3 +164,52 @@ def test_flagged_captures_stay_out(con):
     put(con, "capture_trust", [{"capture_id": "h", "trust": "flagged", "at": 0}])
     put(con, "melee", swings(430, 381, 371))
     assert mobstats.solve(con)[0] == []
+
+
+def cast(i, spell, stat, damage, day=3, weather=0, **kw):
+    # Windsday (3) touches neither dark, thunder, nor water.
+    return {"capture_id": "b", "idx": i, "ts_ms": i, "client_version": "v", "actor_id": 1,
+            "target_id": 2, "mob_name": "Alexander", "zone_id": ZONE, "mob_level": 80, "spell_id": spell,
+            "kind": "blue_magic",
+            "message": 2, "damage": damage, "recorder": True, "job": "BLU", "job_level": 99,
+            "int": stat if spell == 544 else 90, "mnd": stat if spell == 644 else 90,
+            "chr": stat if spell == 557 else 90, "stats_fresh": True, "vana_day": day,
+            "weather_id": weather, "outfit_ms": None, "mab_buffs": [], **kw}  # fmt: skip
+
+
+def twice(start, spell, table):
+    return [cast(start + 10 * k + j, spell, x, y) for k, (x, y) in enumerate(table) for j in range(2)]
+
+
+def test_blue_magic_reads_the_guides_alexander(con):
+    mind = ((82, 104), (83, 105), (84, 107), (86, 108), (91, 114), (96, 119))
+    sphere = ((82, 54), (84, 55), (85, 56), (86, 56), (87, 58), (88, 58), (89, 59), (94, 63), (105, 69))
+    eyes = ((79, 140), (86, 148), (92, 155), (99, 164))
+    put(con, "magic_casts", [*twice(0, 644, mind), *twice(1000, 544, sphere), *twice(2000, 557, eyes),
+                             cast(3000, 557, 79, 126), cast(3001, 557, 79, 126)])  # fmt: skip
+    stats, _ = mobstats.solve(con)
+    got = {r["stat"]: r for r in stats if r["method"] == "blue_magic"}
+    # K is unknown here (the guide knew Alexander's 0.5 from earlier tests), so the series pin less than the
+    # guide's fits did, and always around its values: MND 82, INT 55, CHR 82.
+    assert {s: (r["label"], r["n"], r["sufficient"]) for s, r in got.items()} == {
+        "mnd": ("model fit", 6, True), "int": ("model fit", 9, True),
+        "chr": ("model fit", 4, True)}  # fmt: skip
+    assert "not all between" in got["mnd"]["assumes"]  # 77 to 84, or 127 to 144 under the lower slope
+    for stat, guide in (("mnd", 82), ("int", 55), ("chr", 82)):
+        assert got[stat]["lo"] <= guide <= got[stat]["hi"], stat
+    assert (got["int"]["lo"], got["int"]["hi"]) == (53, 56)
+
+
+def test_blue_magic_leaves_out_casts_a_day_could_raise(con):
+    # Darksday (7) and dark weather (18) can raise Eyes On Me; lone casts never count as unresisted.
+    put(con, "magic_casts", [*[cast(i, 557, 79 + i, 140, day=7) for i in range(4)],
+                             *[cast(10 + i, 557, 79 + i, 140, weather=18) for i in range(4)],
+                             cast(20, 557, 86, 148), cast(21, 557, 92, 155)])  # fmt: skip
+    (eyes,) = [r for r in mobstats.solve(con)[0] if r["method"] == "blue_magic"]
+    assert (eyes["est"], eyes["lo"], eyes["hi"], eyes["n"], eyes["sufficient"]) == (
+        None,
+        None,
+        None,
+        0,
+        False,
+    )

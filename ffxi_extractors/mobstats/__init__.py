@@ -15,9 +15,9 @@ Every sample comes from a reading of the recorder's stats that no gear or effect
 damage stay out: uncontrolled play cannot support them."""
 
 from ffxi_extractors import store
-from ffxi_extractors.mobstats import attack, checks, crits, hitrate, mdb, wanted
+from ffxi_extractors.mobstats import attack, checks, crits, hitrate, magic, mdb, wanted
 
-METHODS = (checks, hitrate, crits, attack, mdb)
+METHODS = (checks, hitrate, crits, attack, mdb, magic)
 COLUMNS = tuple(c.name for c in store.MOB_STATS.columns)
 WANTED = tuple(c.name for c in store.MOB_STATS_WANTED.columns)
 

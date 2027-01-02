@@ -24,3 +24,24 @@ def test_the_block_reads_the_mobs_rows_and_wants(con):
         ("wanted", "attack", "melee", "research", None, False),
     ]
     assert got[2]["assumes"] == "Hits taken at levels 75, 78, and 80."
+
+
+def test_the_wanted_list_puts_the_research_first_then_the_nearest(con):
+    put(con, "captures", [{"capture_id": "a", "client_version": "v", "release": "r", "retail": True,
+                           "packets": 0}])  # fmt: skip
+    put(con, "names", [{"release": "r", "kind": "zone", "log_id": 0, "id": 77, "name": "Nyzul Isle"}])
+    want = {"level": None, "bar": 500, "capture": "more swings"}
+    put(con, "mob_stats_wanted", [
+        {**want, "zone_id": 77, "mob_name": "Raubahn", "stat": "evasion", "method": "hit_rate_lc",
+         "kind": "near_bar", "have": 475},
+        {**want, "zone_id": 77, "mob_name": "Alexander", "stat": "agi", "method": "crit_rate",
+         "kind": "near_bar", "have": 300},
+        {**want, "zone_id": None, "mob_name": "", "stat": "agi", "method": "crit_rate", "kind": "research",
+         "have": 0, "bar": 0, "capture": "dDEX 5, 8, 11, 14"},
+    ])  # fmt: skip
+    got = [(r["kind"], r["mob"], r["zone_name"]) for r in ask(con, "stats_wanted")]
+    assert got == [
+        ("research", "", None),
+        ("near_bar", "Raubahn", "Nyzul Isle"),
+        ("near_bar", "Alexander", "Nyzul Isle"),
+    ]

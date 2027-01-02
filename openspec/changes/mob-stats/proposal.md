@@ -22,13 +22,20 @@ message id, which no table kept.
   gained or lost), so a fact can mark a snapshot fresh or stale.
 - New derived fact `check_results`: each check with the recorder's attack (0x061) and main-hand accuracy
   (/checkparam) then, their age and freshness, and the evasion and defense bounds the reply sets.
-- Later in this change: `melee` gains freshness columns; a `magic_casts` fact (Blue Magic and elemental
-  nukes, Quick Draw style); a shared solver `mobstats.fill` writing one row per mob, level, stat and
-  method with a label, assumptions and proofs; a page query for the mob page's Estimated stats block; a
-  wanted list of captures that would settle a stat.
+- `melee` v2: the recorder's hand accuracy, DEX, checked defense, the target's name and level, whether
+  each reading still stood, and whether a damage cut or crit effect was on.
+- New solver `mobstats.fill` (the package `mobstats`), generalizing quickdraw.fill: evasion and defense
+  from /check, evasion from hit rate, AGI from crit rate, attack bounds from hits taken, MDB from Quick
+  Draw, and INT, MND, CHR from Blue Magic, into `mob_stats` with a label, bar, assumptions and proofs,
+  and `mob_stats_wanted`, the captures that would settle a stat.
+- New derived fact `magic_casts`: each Blue Magic and elemental damage spell on a mob with the recorder's
+  INT, MND, CHR, freshness, outfit, day, weather, and watched Magic Atk. Bonus effects.
+- New page queries `bestiary_stats` (a mob's rows and wants) and `stats_wanted` (the Wanted page's list).
 
 ## Impact
 
-- `extractors/battle/checks.py`, `rust/extractors/checks`, `facts/freshness.py`, `facts/checks.py`; pins
-  gain `checks` and `check_results`.
+- `extractors/battle/checks.py`, `rust/extractors/checks`, `facts/freshness.py`, `facts/checks.py`,
+  `facts/melee.py`, `facts/magic.py`, `mobstats/`, `store.py` (mob_stats, mob_stats_wanted, swap),
+  `sql/pages/bestiary_stats.sql`, `sql/pages/stats_wanted.sql`; pins gain `checks`, `check_results`,
+  `magic_casts`, and `melee` v2.
 - Scholar installs each release; the new units run over the archive on their own versions.

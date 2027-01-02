@@ -57,6 +57,7 @@ ORDER = {
     "capture_finds": "kind, zone_id, subject, thing, fight_key",
     "quickdraw_shots": "idx, target_id",
     "check_results": "idx",
+    "magic_casts": "idx, target_id",
 }
 # bestiary_mobs holds aggregate states: compare what they finalise to.
 KEY = "zone_id, mob_name, model, capture_id"
