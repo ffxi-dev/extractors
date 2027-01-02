@@ -19,6 +19,11 @@ RESEARCH = (
     (None, "", None, "evasion", "check",
      "Any capture using /check: run /checkparam just before it. Each pair is an exact evasion bound."),
 )  # fmt: skip
+# Defense rides the same replies as evasion but reads attack, not accuracy.
+DEFENSE = {
+    "near": "/check at attacks on both sides of its defense tier edges, the status update fresh",
+    "open": "/check at an attack that reads the other defense tier edge, the status update fresh",
+}
 NEAR = {
     "check": "/checkparam, then /check, at accuracies on both sides of its evasion tier edges",
     "hit_rate": "{more} more swings at a /checkparam run after every gear or buff change",
@@ -46,9 +51,10 @@ def solve(stats: list[dict]) -> list[dict]:
             "bar": 0, "capture": c} for z, m, lv, s, me, c in RESEARCH]  # fmt: skip
     for r in stats:
         if r["sufficient"] and (r["lo"] is None) != (r["hi"] is None) and r["method"] in OPEN:
+            advice = DEFENSE["open"] if r["stat"] == "defense" else OPEN[r["method"]]
             out.append({"zone_id": r["zone_id"], "mob_name": r["mob_name"], "level": r["level"],
                         "stat": r["stat"], "method": r["method"], "kind": "open", "have": r["n"],
-                        "bar": r["bar"], "capture": OPEN[r["method"]]})  # fmt: skip
+                        "bar": r["bar"], "capture": advice})  # fmt: skip
             continue
         if (
             r["sufficient"] or not r["bar"] <= 2 * r["n"] < 2 * r["bar"]
@@ -58,5 +64,6 @@ def solve(stats: list[dict]) -> list[dict]:
         out.append({"zone_id": r["zone_id"], "mob_name": r["mob_name"], "level": r["level"],
                     "stat": r["stat"], "method": r["method"], "kind": "near_bar", "have": r["n"],
                     "bar": r["bar"],
-                    "capture": NEAR.get(r["method"], "{more} more samples").format(more=more)})  # fmt: skip
+                    "capture": DEFENSE["near"] if r["stat"] == "defense"
+                    else NEAR.get(r["method"], "{more} more samples").format(more=more)})  # fmt: skip
     return out

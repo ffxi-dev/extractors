@@ -30,6 +30,8 @@ def test_check_bounds_meet_in_an_exact_evasion(con):
     ))  # fmt: skip
     stats, _ = mobstats.solve(con)
     eva = by(stats, "evasion", "check")
+    (want,) = [w for w in mobstats.solve(con)[1] if w["kind"] == "open"]  # the defense bound, above only
+    assert want["stat"] == "defense" and "attack" in want["capture"] and "accuracy" not in want["capture"]
     assert (eva["label"], eva["est"], eva["lo"], eva["hi"], eva["n"], eva["sufficient"]) == (
         "exact fit", 316, 316, 316, 2, True)  # fmt: skip
     assert eva["proofs"] == ["https://lens.sruon.dev/c/a#packet=0", "https://lens.sruon.dev/c/a#packet=1"]

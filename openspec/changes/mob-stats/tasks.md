@@ -11,4 +11,5 @@
 - [x] 3.4 A row past its bar with a limit on one side stands, and the wanted list asks to close it. Verify `tests/test_mobstats_fill.py::test_hit_rate_at_the_cap_is_a_bound`
 - [x] 3.5 Under level 99 the Blue Magic fit tries the level constant from 0.5 to 1. Verify `tests/test_mobstats_fill.py::test_blue_magic_under_99_tries_the_level_constant`
 - [x] 3.6 A row past its bar that fits no value is no near-bar want. Verify `tests/test_mobstats_fill.py::test_a_hit_no_attack_allows_says_so`
+- [x] 3.7 A defense row's wanted capture names attack, not accuracy. Verify `tests/test_mobstats_fill.py::test_check_bounds_meet_in_an_exact_evasion`
 - [ ] 4.1 On prod after the Scholar install: a mob with exact evasion from /check, an INT/MND/CHR fit, an AGI range, Raubahn from the March 2026 captures, and Lady Lilith's MDB
