@@ -220,7 +220,8 @@ MOB_STATS = Table(
 MOB_STATS_WANTED = Table(
     "mob_stats_wanted",
     "Controlled captures that would settle a mob's stat, which mobstats.fill writes whole beside"
-    " mob_stats: the research's standing list, and each row close to its bar (half of it or more).",
+    " mob_stats: the research's standing list, each row close to its bar (half of it or more), and each row"
+    " past its bar that bounds its stat on one side only.",
     (
         Column("zone_id", pa.int32(), "The zone; none for a test not tied to one mob.", null=True),
         Column("mob_name", pa.string(), "The mob; empty for a test not tied to one."),

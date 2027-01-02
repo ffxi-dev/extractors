@@ -42,9 +42,12 @@ returns rows; `fill` writes `mob_stats` and the wanted list whole, by exchange. 
 - Labels: exact fit (one integer fits every sample: /check edges that meet, Quick Draw), model fit (one
   integer under a model's assumptions: the magic fits, later), statistical range (a 1.92 log-likelihood
   interval: hit rate, crit rate), bound (limits only: defense, attack, any fit open on one side).
-- Bars: 2 replies meeting, 500 swings, 500 landed swings, 100 hits taken in the curves' ratios, 2 exact
-  Quick Draw shots. A row below its bar is written with sufficient false, so a page can say insufficient
-  data and the wanted list can name what would close it.
+- Bars: 1 reply, 500 swings, 500 landed swings, 100 hits taken in the curves' ratios, 3 stat values, 2
+  exact Quick Draw shots. A row below its bar is written with sufficient false, so a page can say
+  insufficient data and the wanted list can name what would close it. A row past its bar with any limit
+  stands, open on one side or not: on prod a bar-only rule left Raubahn's AGI (1,597 landed swings, at
+  most 130) reading insufficient data. The wanted list asks for the samples that would close its other
+  side.
 - Hit rate: BG's formula, cap read as 95 for both hands (a one-handed main hand's 99 only widens a bound
   there). Swings with the mob above the recorder are a method of their own, hit_rate_lc, at BG's -2% a
   level: no wiki lists every zone without correction in a form to load, and LSB's list is not evidence.
@@ -55,6 +58,13 @@ returns rows; `fill` writes `mob_stats` and the wanted list whole, by exchange. 
   defense hold its least and greatest hit. Rows outside the ratios 0.8 to 1.75 cannot argue; a candidate
   is judged only when 80% or more of the hits (and 30 at least) lie inside. Monster fSTR is not modeled:
   the guide's table is LSB's, not evidence.
+
+## Blue Magic below 99
+
+The archive holds no level 99 BLU casting Eyes On Me, Mind Blast, or Cursed Sphere at two stat values on
+one mob: every such series is level 75. The guide's model has no level constant on the stat term, which
+fits its level 99 casts; FFO's 属性攻撃系青魔法 gives one (0.83 at 75). Under 99 the fit tries it from
+0.5 to 1 as one more unknown per group, which widens the range rather than guessing a table.
 
 ## Implementation Notes
 

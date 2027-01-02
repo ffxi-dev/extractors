@@ -8,4 +8,6 @@
 - [x] 3.1 `magic_casts` records each Blue Magic and elemental damage spell on a mob with the recorder's INT, MND, CHR, freshness, outfit, day, weather, and watched Magic Atk. Bonus effects. Verify `tests/facts/test_magic.py`
 - [x] 3.2 `mobstats` fits INT, MND, and CHR from Eyes On Me, Mind Blast, and Cursed Sphere with K unknown per caster, spell, mob, and outfit; the guide's Alexander series lands inside each range. Verify `tests/test_mobstats_fill.py`
 - [x] 3.3 `stats_wanted` answers the Wanted page's list, the research's first. Verify `tests/pages/test_page_stats.py`
+- [x] 3.4 A row past its bar with a limit on one side stands, and the wanted list asks to close it. Verify `tests/test_mobstats_fill.py::test_hit_rate_at_the_cap_is_a_bound`
+- [x] 3.5 Under level 99 the Blue Magic fit tries the level constant from 0.5 to 1. Verify `tests/test_mobstats_fill.py::test_blue_magic_under_99_tries_the_level_constant`
 - [ ] 4.1 On prod after the Scholar install: a mob with exact evasion from /check, an INT/MND/CHR fit, an AGI range, Raubahn from the March 2026 captures, and Lady Lilith's MDB

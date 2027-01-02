@@ -7,7 +7,7 @@ from collections import defaultdict
 from ffxi_extractors import store
 from ffxi_extractors.mobstats.common import BOUND, EXACT, FLAGGED, lens, row
 
-BAR = 2  # replies: one each side meets in a value
+BAR = 1  # a reply: any limit it sets stands, and two edges meet in a value
 EVASION = ("BG Wiki Accuracy: low evasion when ACC >= EVA + 10, high when ACC < EVA - 30, read before level"
            " correction (FFO's wording reads one lower); main-hand accuracy from a /checkparam no gear or"
            " effect change followed")  # fmt: skip
@@ -44,7 +44,6 @@ def _bound(zone, name, level, stat, checks, at, assumes) -> dict:
         lens(c[0], c[1]) for c in (*(c for c in lows if c[at] == lo), *(c for c in highs if c[at + 1] == hi))
     ]
     caps = len({c[0] for c in checks})
-    meet = lo is not None and hi is not None
     if (
         lo is not None and hi is not None and lo > hi
     ):  # the replies disagree: a mid-fight change, or a reading the rule took as fresh
@@ -53,5 +52,5 @@ def _bound(zone, name, level, stat, checks, at, assumes) -> dict:
                    assumes=assumes + "; these replies disagree (least above greatest)")  # fmt: skip
     exact = stat == "evasion" and lo is not None and lo == hi
     return row(zone, name, level, stat, "check", EXACT if exact else BOUND, est=lo if exact else None, lo=lo,
-               hi=hi, n=len(checks), captures=caps, bar=BAR, sufficient=meet and len(checks) >= BAR,
+               hi=hi, n=len(checks), captures=caps, bar=BAR, sufficient=lo is not None or hi is not None,
                proofs=proofs, assumes=assumes)  # fmt: skip
