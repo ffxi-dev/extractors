@@ -26,10 +26,11 @@ ACC is the main hand's from the last /checkparam (0x029 712), ATT the last 0x061
 
 A stat snapshot (0x061, /checkparam) stands until the recorder's stats change. A change is a real gear
 change (a slot holding another item than its last 0x050 said, the first 0x050 of a slot included), an
-effect gained (`effects`, not renewals), or an effect lost other than to its own renewal. A snapshot is
-fresh at an event when no change lies between it and the event, by time. This is strict: an expiring
-Regen makes an accuracy reading stale though it changed nothing. The archive's /checkparam users repeat it
-often enough that strictness costs little.
+effect gained (`effects`, not renewals), or an effect lost other than to its own renewal. Effects that
+change none of the readings (sleep, poison, Haste, Blink, Copy Image, Regen, Refresh, Shell, Stoneskin,
+Phalanx, Magic Def. Down, and a few more; `freshness.INERT`) do not count: without that list Haste and Copy
+Image coming and going left 125 of 1,102 of one capture's swings (BlL6fQIYtr7c) with a fresh 0x061. A
+snapshot is fresh at an event when no change lies between it and the event, by time.
 
 ## Implementation Notes
 

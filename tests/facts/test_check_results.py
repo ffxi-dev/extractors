@@ -46,3 +46,24 @@ def test_bounds_from_fresh_readings_only(con):
         (40, "Fomor Beastmaster", 286, True, True, None, 276, 320, 400),  # low: EVA <= 286 - 10
         (55, "Fomor Beastmaster", 286, False, False, None, None, None, None),  # the swap at 50 s came between
     ]
+
+
+def test_an_inert_effect_leaves_a_reading_standing(con):
+    put(con, "captures", [{"capture_id": "a", "client_version": "v", "release": "r", "retail": True,
+                           "packets": 0, "character_id": PLAYER}])  # fmt: skip
+    put(con, "character_params", [{"capture_id": "a", "idx": 4, "ts_ms": 4000, "client_version": "v",
+                                   "character_id": PLAYER, "kind": "main", "accuracy": 300}])  # fmt: skip
+    # Haste lands and Copy Image wears after the reading: neither moves accuracy. Dia lowers defense:
+    # it does.
+    put(con, "effects", [
+        {"capture_id": "a", "idx": 5, "ts_ms": 5000, "client_version": "v", "status_id": 33},
+        {"capture_id": "a", "idx": 6, "ts_ms": 5000, "client_version": "v", "status_id": 66,
+         "ended_ms": 6000},
+        {"capture_id": "a", "idx": 20, "ts_ms": 20000, "client_version": "v", "status_id": 134},
+    ])  # fmt: skip
+    chk = {"capture_id": "a", "client_version": "v", "target_id": MOB, "level": 80, "word": 68,
+           "message": 177, "evasion": "low", "defense": "neutral"}  # fmt: skip
+    put(con, "checks", [{**chk, "idx": 10, "ts_ms": 10000}, {**chk, "idx": 30, "ts_ms": 30000}])
+    run(con, None, "a", units={"check_results"})
+    got = rows(con, "SELECT idx, accuracy_fresh, evasion_hi FROM check_results ORDER BY idx")
+    assert got == [(10, True, 290), (30, False, None)]
