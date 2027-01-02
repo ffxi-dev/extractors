@@ -50,7 +50,9 @@ def solve(stats: list[dict]) -> list[dict]:
                         "stat": r["stat"], "method": r["method"], "kind": "open", "have": r["n"],
                         "bar": r["bar"], "capture": OPEN[r["method"]]})  # fmt: skip
             continue
-        if r["sufficient"] or r["n"] * 2 < r["bar"]:
+        if (
+            r["sufficient"] or not r["bar"] <= 2 * r["n"] < 2 * r["bar"]
+        ):  # near: half its bar or more, short of it
             continue
         more = max(1, r["bar"] - r["n"])
         out.append({"zone_id": r["zone_id"], "mob_name": r["mob_name"], "level": r["level"],

@@ -132,11 +132,13 @@ def test_hits_taken_bound_the_attack(con):
 
 
 def test_a_hit_no_attack_allows_says_so(con):
+    """Past its bar with no value fitting, the row is no near-bar want: prod read "1 more hits taken"."""
     # 124 at DEF 390 sets the base at most 124, so 30 at DEF 616 is below any floor it allows there.
     put(con, "melee", [*hits(390, [124, 212, *[150] * 58], 0), *hits(616, [30, 140, *[100] * 58], 1000)])
     att = by(mobstats.solve(con)[0], "attack", "melee")
     assert (att["lo"], att["hi"], att["sufficient"]) == (None, None, False)
     assert "no attack fits every hit" in att["assumes"]
+    assert [w for w in mobstats.solve(con)[1] if w["kind"] != "research"] == []
 
 
 def test_quickdraw_mdb_and_the_wanted_list(con):
