@@ -111,3 +111,43 @@ def test_the_attack_query_answers_on_the_captain_fixture(con):
     assert [tuple(r.values()) for r in records(con, ATTACK)] == [
         ("Aspidochelone", 128, 85, 1112, 99, 31, 15, 40, 70)
     ]
+
+
+def test_the_recorders_swings_carry_its_readings_and_whether_they_stood(con):
+    put(con, "captures", [{"capture_id": "h", "client_version": "", "retail": True, "packets": 0,
+                           "character_id": ME}])  # fmt: skip
+    put(con, "entity_changes", [{"capture_id": "h", "idx": 0, "entity_id": MOB, "name": "Raubahn"}])
+    put(con, "levels", [{"capture_id": "h", "idx": 1, "entity_id": MOB, "level": 80}])
+    put(con, "character", [{"capture_id": "h", "idx": 2, "ts_ms": 2000, "main_job": "SAM",
+                            "main_level": 75, "defense": 373, "vit": 80, "vit_bonus": 10, "dex": 90,
+                            "dex_bonus": 23}])  # fmt: skip
+    cp = {"capture_id": "h", "client_version": "", "character_id": ME}
+    put(con, "character_params", [
+        {**cp, "idx": 3, "ts_ms": 3000, "kind": "main", "accuracy": 371, "attack": 498},
+        {**cp, "idx": 4, "ts_ms": 3000, "kind": "defense", "evasion": 280, "defense": 373},
+    ])  # fmt: skip
+    # Sneak Attack over the second swing; a swap before the third, so every reading is stale there.
+    put(con, "effects", [{"capture_id": "h", "idx": 5, "ts_ms": 9000, "status_id": 65, "ended_ms": 11000}])
+    gear = {"capture_id": "h", "character_id": ME, "slot": "main"}
+    put(con, "character_gear", [
+        {**gear, "idx": 6, "ts_ms": 1000, "item_id": 1, "item_index": 1},
+        {**gear, "idx": 20, "ts_ms": 20000, "item_id": 2, "item_index": 2},
+    ])  # fmt: skip
+    put(con, "actions", [{"capture_id": "h", "idx": i, "ts_ms": i * 1000, "actor_id": a, "actor_is_mob": m,
+                          "category": 1, "resend": False, "zone_id": 77}
+                         for i, a, m in ((8, ME, False), (10, ME, False), (25, ME, False),
+                                         (30, MOB, True))])  # fmt: skip
+    put(con, "action_results", [{"capture_id": "h", "idx": i, "ts_ms": i * 1000, "actor_id": a,
+                                 "category": 1, "target_id": t, "result_index": 0, "sub_kind": 0,
+                                 "message": 1, "value": 40}
+                                for i, a, t in ((8, ME, MOB), (10, ME, MOB), (25, ME, MOB),
+                                                (30, MOB, ME))])  # fmt: skip
+    run(con, None, "h", units={"melee"})
+    got = records(con, "SELECT idx, by_recorder, target_mob_level, accuracy, accuracy_fresh, dex,"
+                       " status_fresh, checked_defense, crit_boosted FROM melee ORDER BY idx")  # fmt: skip
+    assert [tuple(r.values()) for r in got] == [
+        (8, True, 80, 371, True, 113, True, None, False),
+        (10, True, 80, 371, False, 113, False, None, True),  # Sneak Attack landed after the readings
+        (25, True, 80, 371, False, 113, False, None, False),
+        (30, False, None, None, False, None, False, None, False),  # the swap at 20 s outdates the defense too
+    ]

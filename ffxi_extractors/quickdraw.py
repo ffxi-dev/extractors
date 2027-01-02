@@ -21,7 +21,6 @@ Since the 2025-08-12 version update Quick Draw obeys a mob's damage taken reduct
 cannot tell from MDB, so each row counts its shots since then.
 """
 
-import os
 from collections import Counter, defaultdict
 
 from ffxi_extractors import store
@@ -215,17 +214,6 @@ def fill(con) -> tuple[int, int]:
     keys = ("capture_id", "idx", "ts_ms", "actor_id", "zone_id", "mob_name", "element", "damage",
             "vana_day", "weather_id", "gear_hash")  # fmt: skip
     mdb_rows, fit_rows = solve([dict(zip(keys, r, strict=True)) for r in got])
-    _swap(con, "quickdraw_mdb", MDB_COLUMNS, [[r[c] for c in MDB_COLUMNS] for r in mdb_rows])
-    _swap(con, "quickdraw_fits", FIT_COLUMNS, [[r[c] for c in FIT_COLUMNS] for r in fit_rows])
+    store.swap(con, "quickdraw_mdb", MDB_COLUMNS, [[r[c] for c in MDB_COLUMNS] for r in mdb_rows])
+    store.swap(con, "quickdraw_fits", FIT_COLUMNS, [[r[c] for c in FIT_COLUMNS] for r in fit_rows])
     return len(mdb_rows), len(fit_rows)
-
-
-def _swap(con, name: str, columns: tuple[str, ...], rows: list[list]) -> None:
-    """The rows into the table, whole: built beside it and exchanged, so readers never see it part full."""
-    tmp = f"{name}_next_{os.getpid()}"
-    con.command(f"DROP TABLE IF EXISTS {tmp} SYNC")
-    con.command(f"CREATE TABLE {tmp} AS {name}")
-    if rows:
-        con.insert(tmp, rows, column_names=list(columns))
-    con.command(f"EXCHANGE TABLES {name} AND {tmp}")
-    con.command(f"DROP TABLE {tmp} SYNC")

@@ -163,8 +163,98 @@ QUICKDRAW_FITS = Table(
     ),
     order="zone_id, mob_name, ts_ms",
 )
+MOB_STATS = Table(
+    "mob_stats",
+    "Each mob's estimated stats, one row per zone, mob name, level, stat, and method, which mobstats.fill"
+    " writes whole: the estimate or the range its method allows, the samples behind it, the bar a row must"
+    " reach before a page shows it, what the method assumes, and up to 3 packets in Lens.",
+    (
+        Column("zone_id", pa.int32(), "The zone.", null=False),
+        Column("mob_name", pa.string(), "The mob's name, as the bestiary's.", null=False),
+        Column("level", pa.int32(), "The mob's level the samples share; none for a method that keeps none."),
+        Column(
+            "stat",
+            pa.string(),
+            "evasion, defense, agi, attack, mdb, int, mnd, or chr.",
+            null=False,
+            low=True,
+        ),
+        Column(
+            "method",
+            pa.string(),
+            "check (/check replies), hit_rate, hit_rate_lc (the mob above the recorder, BG's -2% a level),"
+            " crit_rate, melee (hits taken), quickdraw, blue_magic, or nuke.",
+            null=False,
+            low=True,
+        ),
+        Column(
+            "label",
+            pa.string(),
+            "exact fit (one integer fits every sample), model fit (one integer under a model's"
+            " assumptions), statistical range (a likelihood interval), or bound (limits only).",
+            null=False,
+            low=True,
+        ),
+        Column("est", pa.int32(), "The estimate, when the method names one."),
+        Column("lo", pa.int32(), "The least value the samples allow; none when open."),
+        Column("hi", pa.int32(), "The greatest; none when open."),
+        Column(
+            "n",
+            pa.int64(),
+            "The samples used: checks, swings, landed hits, hits taken, shots, casts.",
+            null=False,
+        ),
+        Column("captures", pa.int64(), "Captures the samples came from.", null=False),
+        Column("bar", pa.int64(), "The samples a row needs before a page shows it.", null=False),
+        Column(
+            "sufficient",
+            pa.bool_(),
+            "Whether the row reaches its bar; a page says insufficient data otherwise.",
+            null=False,
+        ),
+        Column("assumes", pa.string(), "The model and sources the row rests on.", null=False),
+        Column("proofs", None, "Up to 3 packets in Lens.", ch="Array(String)"),
+    ),
+    order="zone_id, mob_name, stat, method",
+)
+MOB_STATS_WANTED = Table(
+    "mob_stats_wanted",
+    "Controlled captures that would settle a mob's stat, which mobstats.fill writes whole beside"
+    " mob_stats: the research's standing list, and each row close to its bar (half of it or more).",
+    (
+        Column("zone_id", pa.int32(), "The zone; none for a test not tied to one mob.", null=True),
+        Column("mob_name", pa.string(), "The mob; empty for a test not tied to one."),
+        Column("level", pa.int32(), "The mob's level, when it matters."),
+        Column("stat", pa.string(), "The stat it would settle.", null=False, low=True),
+        Column("method", pa.string(), "The method that would settle it.", null=False, low=True),
+        Column(
+            "kind",
+            pa.string(),
+            "research (the standing list) or near_bar (a row close to its bar).",
+            null=False,
+            low=True,
+        ),
+        Column("have", pa.int64(), "The samples the archive holds toward it.", null=False),
+        Column("bar", pa.int64(), "The samples the bar needs.", null=False),
+        Column("capture", pa.string(), "What to capture, in plain words.", null=False),
+    ),
+    order="kind, stat, mob_name",
+)
 # Every table that is not a unit's: the decoder's, the run records, and any a caller adds.
-BASE = {t.name: t for t in (*TABLES, RUNS, TRUST, NAMES_TABLE, NAMES_ONE, QUICKDRAW_MDB, QUICKDRAW_FITS)}
+BASE = {
+    t.name: t
+    for t in (
+        *TABLES,
+        RUNS,
+        TRUST,
+        NAMES_TABLE,
+        NAMES_ONE,
+        QUICKDRAW_MDB,
+        QUICKDRAW_FITS,
+        MOB_STATS,
+        MOB_STATS_WANTED,
+    )
+}
 DECODE = tuple(t.name for t in TABLES)
 # The tables of units that are not extractors or derived facts: the decoder, and any a caller adds.
 UNITS = {"decode": DECODE}
@@ -195,6 +285,17 @@ def connect(url: str | None = None, create: bool = False):
     # The URL it connected to, for workers that connect on their own (Scholar's indexer passes it on).
     con.dsn = url  # type: ignore[attr-defined]
     return con
+
+
+def swap(con, name: str, columns: tuple[str, ...], rows: list[list]) -> None:
+    """The rows into the table, whole: built beside it and exchanged, so readers never see it part full."""
+    tmp = f"{name}_next_{os.getpid()}"
+    con.command(f"DROP TABLE IF EXISTS {tmp} SYNC")
+    con.command(f"CREATE TABLE {tmp} AS {name}")
+    if rows:
+        con.insert(tmp, rows, column_names=list(columns))
+    con.command(f"EXCHANGE TABLES {name} AND {tmp}")
+    con.command(f"DROP TABLE {tmp} SYNC")
 
 
 def rows(con, sql: str, params: dict | None = None) -> list[tuple]:

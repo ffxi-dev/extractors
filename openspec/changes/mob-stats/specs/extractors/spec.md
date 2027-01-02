@@ -29,3 +29,45 @@ ATT/DEF 1, low above 1.25).
 #### Scenario: A swap between the reading and the check
 - **WHEN** a slot changes item after the last /checkparam and before the check
 - **THEN** the accuracy is stale and the row has no evasion bounds
+
+### Requirement: Melee swings carry the recorder's readings and whether they stood
+The melee fact SHALL give each swing the target's name and, for the recorder's own swings, the target's
+level, the hand's accuracy from the last /checkparam, the DEX from the last 0x061, and whether a crit
+effect was on; for swings at the recorder, the defense from a /checkparam that still stood and whether a
+damage cut (Stoneskin, Phalanx, Sentinel, Invincible, Perfect Defense, Rampart) was on; and whether the
+last 0x061 and /checkparam still stood (freshness.py).
+
+#### Scenario: A buff after the reading
+- **WHEN** Sneak Attack lands after the last /checkparam and 0x061
+- **THEN** the swing's accuracy and DEX are stale and crit_boosted is true
+
+### Requirement: Mob stats are estimated by method, with a label, a bar, and assumptions
+mobstats.fill SHALL write mob_stats whole: one row per zone, mob name, level, stat, and method, with a
+label (exact fit, model fit, statistical range, bound), the estimate or range, the samples and captures,
+the bar a page needs, what it assumes, and up to 3 Lens proofs. Methods: evasion and defense from fresh
+/check bounds (evasion exact where they meet; defense a bound); evasion from hit rate at fresh accuracy
+by binomial likelihood, the mob above the recorder under BG's -2% a level as its own method; AGI from
+crit rate at fresh DEX, each recorder's baseline 5% to 15% profiled out, crit-raising jobs and effects
+left out; attack bounded by hits taken under the monster pDIF curves with one unknown base per VIT;
+MDB from quickdraw_mdb. No method SHALL infer a job, rank, or species, nor estimate VIT, ranged defense,
+STR, or intrinsic damage. mob_stats_wanted SHALL hold the research's standing captures and each row
+with half its bar or more that has not reached it.
+
+#### Scenario: A Fomor's check edges
+- **WHEN** a fresh neutral reply at accuracy 286 and a fresh high reply at 285 check one mob
+- **THEN** its evasion is 316, an exact fit
+
+#### Scenario: Raubahn's swings
+- **WHEN** 430 swings at accuracy 371 land 381 and 45 at 368 land 41, the recorder at 75 and the mob at 80
+- **THEN** the hit_rate_lc row reads 322, 318 to 328, a statistical range under the bar of 500
+
+#### Scenario: A hit no attack allows
+- **WHEN** one hit is below every floor the attacks that hold the other hits allow
+- **THEN** the attack row has no range and says no attack fits every hit
+
+### Requirement: A mob page reads its estimated stats
+The bestiary_stats page query SHALL answer a mob's mob_stats rows and its mob_stats_wanted rows.
+
+#### Scenario: A row under its bar
+- **WHEN** a mob's evasion row has 475 of 500 swings
+- **THEN** it comes with sufficient false, for the page to say insufficient data
