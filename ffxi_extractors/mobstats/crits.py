@@ -61,10 +61,10 @@ def solve(con) -> list[dict]:
             return sum(max(_ll(g, agi, b) for b in BASELINES) for g in groups.values())
 
         est, lo, hi = interval(grid, ll)
-        closed = lo is not None and hi is not None
+        closed, bounded = lo is not None and hi is not None, lo is not None or hi is not None
         out.append(row(zone, name, level, "agi", "crit_rate", RANGE if closed else BOUND,
                        est=est if closed else None, lo=lo, hi=hi, n=n, captures=caps, bar=BAR,
-                       sufficient=closed and n >= BAR, assumes=ASSUMES, proofs=proofs))  # fmt: skip
+                       sufficient=bounded and n >= BAR, assumes=ASSUMES, proofs=proofs))  # fmt: skip
     return out
 
 

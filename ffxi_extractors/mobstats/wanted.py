@@ -1,5 +1,5 @@
-"""Controlled captures that would settle a stat: the research's standing list, and each mob_stats row
-close to its bar."""
+"""Controlled captures that would settle a stat: the research's standing list, each mob_stats row close to
+its bar, and each row past its bar that only bounds the stat on one side."""
 
 RESEARCH = (
     (None, "", None, "evasion", "hit_rate_lc",
@@ -31,10 +31,25 @@ NEAR = {
 }
 
 
+OPEN = {
+    "check": "/check at an accuracy that reads the other tier edge, with /checkparam just before",
+    "hit_rate": "swings at another accuracy, where the hit rate is well under 95%",
+    "hit_rate_lc": "swings at another accuracy, where the hit rate is well under 95%",
+    "crit_rate": "landed swings at another DEX, across the dDEX 40 to 50 ramp",
+    "melee": "hits taken at another defense, defense shown by /checkparam",
+    "blue_magic": "casts at another value of the spell's stat, same gear",
+}
+
+
 def solve(stats: list[dict]) -> list[dict]:
     out = [{"zone_id": z, "mob_name": m, "level": lv, "stat": s, "method": me, "kind": "research", "have": 0,
             "bar": 0, "capture": c} for z, m, lv, s, me, c in RESEARCH]  # fmt: skip
     for r in stats:
+        if r["sufficient"] and (r["lo"] is None) != (r["hi"] is None) and r["method"] in OPEN:
+            out.append({"zone_id": r["zone_id"], "mob_name": r["mob_name"], "level": r["level"],
+                        "stat": r["stat"], "method": r["method"], "kind": "open", "have": r["n"],
+                        "bar": r["bar"], "capture": OPEN[r["method"]]})  # fmt: skip
+            continue
         if r["sufficient"] or r["n"] * 2 < r["bar"]:
             continue
         more = max(1, r["bar"] - r["n"])

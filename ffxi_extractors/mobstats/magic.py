@@ -95,10 +95,10 @@ def solve(con) -> list[dict]:
             continue
         lo = None if fits[0] == grid[0] else fits[0]
         hi = None if fits[-1] == grid[-1] else fits[-1]
-        closed = lo is not None and hi is not None
+        closed, bounded = lo is not None and hi is not None, lo is not None or hi is not None
         if len(fits) < fits[-1] - fits[0] + 1:
             assumes += f"; {len(fits)} values fit from {fits[0]} to {fits[-1]}, not all between"
         out.append(row(zone, name, mlv, stat, "blue_magic", MODEL if closed else BOUND,
                        est=lo if closed and lo == hi else None, lo=lo, hi=hi, n=n, captures=caps, bar=BAR,
-                       sufficient=closed and n >= BAR, assumes=assumes, proofs=proofs))  # fmt: skip
+                       sufficient=bounded and n >= BAR, assumes=assumes, proofs=proofs))  # fmt: skip
     return out

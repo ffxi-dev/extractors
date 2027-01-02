@@ -50,8 +50,9 @@ by binomial likelihood, the mob above the recorder under BG's -2% a level as its
 crit rate at fresh DEX, each recorder's baseline 5% to 15% profiled out, crit-raising jobs and effects
 left out; attack bounded by hits taken under the monster pDIF curves with one unknown base per VIT;
 MDB from quickdraw_mdb. No method SHALL infer a job, rank, or species, nor estimate VIT, ranged defense,
-STR, or intrinsic damage. mob_stats_wanted SHALL hold the research's standing captures and each row
-with half its bar or more that has not reached it.
+STR, or intrinsic damage. A row reaches its bar when its samples do and it sets any limit: a bound open
+on one side stands. mob_stats_wanted SHALL hold the research's standing captures, each row with half
+its bar or more that has not reached it, and each row past its bar bounded on one side only.
 
 #### Scenario: A Fomor's check edges
 - **WHEN** a fresh neutral reply at accuracy 286 and a fresh high reply at 285 check one mob
@@ -60,6 +61,11 @@ with half its bar or more that has not reached it.
 #### Scenario: Raubahn's swings
 - **WHEN** 430 swings at accuracy 371 land 381 and 45 at 368 land 41, the recorder at 75 and the mob at 80
 - **THEN** the hit_rate_lc row reads 322, 318 to 328, a statistical range under the bar of 500
+
+#### Scenario: Swings at the cap
+- **WHEN** 600 swings at a high accuracy land 598
+- **THEN** the hit_rate row bounds evasion above only, reaches its bar, and the wanted list asks for
+  swings at another accuracy
 
 #### Scenario: A hit no attack allows
 - **WHEN** one hit is below every floor the attacks that hold the other hits allow

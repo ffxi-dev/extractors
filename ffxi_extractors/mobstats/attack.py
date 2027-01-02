@@ -88,13 +88,14 @@ def solve(con) -> list[dict]:
         if not fits:
             out.append(row(zone, name, level, "attack", "melee", BOUND, n=n, captures=caps, bar=BAR,
                            sufficient=False, proofs=proofs,
-                           assumes=ASSUMES + "; no attack fits every hit: a damage cut the packets do not"
-                           " show, or another model"))  # fmt: skip
+                           assumes=ASSUMES + "; no attack fits every hit the curves can judge: a damage cut"
+                           " the packets do not show, hits below ratio 0.8 read as within it, or another"
+                           " model"))  # fmt: skip
             continue
         lo = None if fits[0] == grid[0] else fits[0]
         hi = None if fits[-1] == grid[-1] else fits[-1]
         out.append(row(zone, name, level, "attack", "melee", BOUND, lo=lo, hi=hi, n=used, captures=caps,
-                       bar=BAR, sufficient=lo is not None and hi is not None and used >= BAR,
+                       bar=BAR, sufficient=(lo is not None or hi is not None) and used >= BAR,
                        assumes=ASSUMES, proofs=proofs))  # fmt: skip
     return out
 
