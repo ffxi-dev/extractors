@@ -91,8 +91,9 @@ the Vana'diel day, and its active watched Magic Atk. Bonus effects.
 - **THEN** the cast's stats are stale and mab_buffs names 190
 
 ### Requirement: INT, MND, and CHR come from Blue Magic with K unknown
-mobstats SHALL fit a mob's INT, MND, or CHR from a level 99 BLU's unresisted Eyes On Me, Mind Blast, or
-Cursed Sphere under the research guide's model, K one unknown per caster, spell, mob, and outfit, each
+mobstats SHALL fit a mob's INT, MND, or CHR from a BLU's unresisted Eyes On Me, Mind Blast, or Cursed
+Sphere under the research guide's model, K one unknown per caster, spell, mob, and outfit, and under
+level 99 FFO's level constant on the stat term one more unknown tried from 0.5 to 1, each
 stat value's greatest damage of 2 casts or more taken as unresisted, casts a day or weather could raise
 left out. It SHALL keep every enemy stat for which one K explains every value exactly, labelled a model
 fit once closed, and say when the values that fit are not contiguous.

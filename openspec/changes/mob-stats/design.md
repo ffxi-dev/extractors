@@ -59,6 +59,13 @@ returns rows; `fill` writes `mob_stats` and the wanted list whole, by exchange. 
   is judged only when 80% or more of the hits (and 30 at least) lie inside. Monster fSTR is not modeled:
   the guide's table is LSB's, not evidence.
 
+## Blue Magic below 99
+
+The archive holds no level 99 BLU casting Eyes On Me, Mind Blast, or Cursed Sphere at two stat values on
+one mob: every such series is level 75. The guide's model has no level constant on the stat term, which
+fits its level 99 casts; FFO's 属性攻撃系青魔法 gives one (0.83 at 75). Under 99 the fit tries it from
+0.5 to 1 as one more unknown per group, which widens the range rather than guessing a table.
+
 ## Implementation Notes
 
 - The tiers come from the Rust extractor; the recorder context is SQL, as quickdraw_shots does, so the

@@ -219,3 +219,14 @@ def test_blue_magic_leaves_out_casts_a_day_could_raise(con):
         0,
         False,
     )
+
+
+def test_blue_magic_under_99_tries_the_level_constant(con):
+    # A level 75 BLU's Eyes On Me at FFO's level constant 0.83 on a CHR 82 mob, K 0.5.
+    from ffxi_extractors.mobstats.magic import raw
+
+    table = [(x, int(raw(557, 75, x, 82, 0.83) * 0.5)) for x in (79, 86, 92, 99)]
+    put(con, "magic_casts", [{**r, "job_level": 75} for r in twice(0, 557, table)])
+    (chr_,) = [r for r in mobstats.solve(con)[0] if r["method"] == "blue_magic"]
+    assert chr_["label"] == "model fit" and chr_["lo"] <= 82 <= chr_["hi"]
+    assert "0.5 to 1" in chr_["assumes"]
