@@ -23,7 +23,7 @@ The tests use the compose file's ClickHouse; `FFXI_TEST_CLICKHOUSE` names anothe
 - Captures are read only through xicap (its C API in Rust, its Python reader for the header), at the tag pyproject.toml pins, and never changed.
 - An extractor is a Python declaration (name, version, reads, sparse, tables, docs) and a Rust crate that matches it; `tests/test_rust.py` checks they agree. Its rows match Python's arithmetic to the bit: `xc_core::py`.
 - A unit's `version` changes whenever its output would: `tests/test_expected.py` fails otherwise. After a bump, bless and commit the new pin. A change to what the world keeps bumps `WORLD_VERSION`, which re-runs every unit.
-- A capture's rows for a unit change only through `store.begin`, `store.insert`, and `store.done`.
+- A capture's rows for a unit change only through `store.begin`, `store.insert`, `store.settle`, and `store.done`: the new rows go in before the earlier ones are deleted, so no reader sees them missing.
 - Ids stay ids. Names come from retail-resources by client version, through the capture's `release` and the `*_names` views, or from the packet that carries them.
 - ClickHouse is pinned exactly, at the version Scholar runs, in `compose.yaml` and the Dockerfile's two `COPY --from` lines: bump all three. The default profile in `clickhouse/users.xml` is part of what the SQL means (`store.SETTINGS` checks it), and Scholar's server keeps the same one: change both at once.
 - Fixtures and test cases come only from public Mogsafe captures. Keep them few and small.
