@@ -66,6 +66,17 @@ An extractor table that its readers filter by capture SHALL be sorted by capture
 - **WHEN** setup finds entity_changes sorted by entity first
 - **THEN** it holds the same rows sorted by capture first, and a second setup leaves it
 
+### Requirement: A re-run never leaves a capture's rows missing
+A unit's run over a capture that already holds rows SHALL insert its new rows before it deletes the earlier ones, so a reader at any moment sees each table's rows of the capture at least once. Each table with captures' rows SHALL keep every row's `_block_number` (`enable_block_number_column`), which `setup` turns on for a table made without it; `begin` SHALL note the greatest the capture had, and `settle` and `done` SHALL delete only the rows at or below it. A unit that reads another unit's rows of the same capture in one run SHALL settle that unit first. Until a run settles, or when it stops partway, a reader MAY see both runs' rows.
+
+#### Scenario: A live capture indexed again as it grows
+- **WHEN** a copy counts weather starts across every capture, then fetches them zone by zone, while the indexer runs a capture again
+- **THEN** no zone's fetch misses that capture's starts
+
+#### Scenario: A table made before the release
+- **WHEN** a table made without `enable_block_number_column` holds a capture's rows, and setup runs, and a merge mixes them with a re-run's rows before the delete
+- **THEN** the delete takes the earlier rows only, and the capture's counts are those of one run
+
 ### Requirement: A name lookup gives one name, the same every time
 Each `*_names` view SHALL give one name per release and id, read from `names_one`, which the names loader builds beside `names` with no query grouping names. Where a release lists an id under two names, the view SHALL give the least. `party_names` SHALL give a member one name at a capture's start: the party's, or the capture's character when the party never names it.
 

@@ -96,33 +96,27 @@ def test_a_unit_whose_last_run_wrote_no_rows_sends_no_delete(con, monkeypatch):
     assert counts(con, "c") == want
 
 
-def test_begin_many_clears_each_table_once_and_the_runs_send_none(con, monkeypatch):
+def test_begin_many_records_the_attempts_and_leaves_the_rows(con, monkeypatch):
+    """begin_many only records the attempts: each capture's run deletes its earlier rows once its new ones
+    are in, so the rows stay readable until then."""
     run(con, CAPTAIN, "c")
     run(con, MEMORIA, "m")
     store.begin_many(con, {"new": versions()}, DECODER_VERSION, 1)
     assert not rows(con, "SELECT 1 FROM runs WHERE capture_id = 'new'"), "a capture never run is left alone"
     want = counts(con)
-    current = versions()
     sent = deletes(con, monkeypatch)
-    store.begin_many(con, dict.fromkeys(("c", "m"), current), DECODER_VERSION, 1)
-    tables = deleted(sent)
-    assert tables and len(tables) == len(set(tables))
-    assert all(n == 0 for n in counts(con, "c").values()) and all(n == 0 for n in counts(con, "m").values())
-    states = {
-        (c, u): (s, n) for c, u, s, n in rows(con, "SELECT capture_id, unit, state, rows FROM runs FINAL")
-    }
-    assert all(n == 0 for _, n in states.values()), "every unit as having no rows yet"
-    assert states["c", "decode"] == ("attempting", 0)
-    sent.clear()
+    store.begin_many(con, dict.fromkeys(("c", "m"), versions()), DECODER_VERSION, 1)
+    assert not deleted(sent) and counts(con) == want
+    held = "SELECT DISTINCT state FROM runs FINAL WHERE coalesce(rows, -1) != 0"
+    assert rows(con, held) == [("attempting",)], "each unit that may hold rows, attempting"
     run(con, CAPTAIN, "c")
     run(con, MEMORIA, "m")
-    assert not deleted(sent)
     assert counts(con) == want
 
 
 def test_a_run_stopped_after_begin_many_is_cleared_by_the_next(con, monkeypatch):
-    """begin_many records each attempt as having written nothing; the capture's own begin takes that back
-    before it writes, so a run that stops partway leaves rows the next begin_many deletes."""
+    """A run that stops partway leaves its rows beside the earlier ones, attempting; the next run deletes
+    both once its own are in."""
     run(con, CAPTAIN, "c")
     want = counts(con, "c")
     store.begin_many(con, {"c": versions()}, DECODER_VERSION, 1)
@@ -138,6 +132,51 @@ def test_a_run_stopped_after_begin_many_is_cleared_by_the_next(con, monkeypatch)
         run(con, CAPTAIN, "c")
     monkeypatch.setattr(store, "insert", insert)
     store.begin_many(con, {"c": versions()}, DECODER_VERSION, 1)
+    run(con, CAPTAIN, "c")
+    assert counts(con, "c") == want
+
+
+def test_a_rerun_never_leaves_a_table_short(con, monkeypatch):
+    """A reader during a re-run sees each table's rows of the capture at least once: a weather copy that
+    counted 188,042 starts then fetched 188,039 read while a re-run had deleted a capture's rows and not yet
+    written them again."""
+    run(con, CAPTAIN, "c")
+    want = counts(con, "c")
+    short, delete = [], store.delete
+
+    def check(c, table, captures, *bound):
+        delete(c, table, captures, *bound)
+        got = value(c, f"SELECT count() FROM `{table}` WHERE capture_id = 'c'")
+        if got < want[table]:
+            short.append((table, got, want[table]))
+
+    monkeypatch.setattr(store, "delete", check)
+    run(con, CAPTAIN, "c")
+    assert not short
+    assert counts(con, "c") == want
+
+
+def test_a_table_made_before_keeps_its_earlier_rows_below_the_new(con, monkeypatch):
+    """A table made without enable_block_number_column holds rows that report their part's first block.
+    setup turns it on, and a merge of those rows with a re-run's before its delete keeps the new rows."""
+    run(con, CAPTAIN, "c")
+    want = counts(con, "c")
+    tables = [t for (t,) in rows(con, store.CAPTURE_TABLES)]
+    for t in tables:
+        con.command(f"ALTER TABLE `{t}` RESET SETTING enable_block_number_column")
+    run(con, MEMORIA, "m")  # cleared at begin, as before: the tables do not keep blocks
+    store.keep_blocks(con)
+    assert not rows(
+        con, store.CAPTURE_TABLES + " AND t.engine_full NOT LIKE '%enable_block_number_column = 1%'"
+    )
+    settle = store.settle
+
+    def merged_first(c, capture_id, units):
+        for t in {t for u in units for t in store.tables_of(u)}:
+            c.command(f"OPTIMIZE TABLE `{t}` FINAL")
+        settle(c, capture_id, units)
+
+    monkeypatch.setattr(store, "settle", merged_first)
     run(con, CAPTAIN, "c")
     assert counts(con, "c") == want
 

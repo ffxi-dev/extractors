@@ -1,14 +1,18 @@
 """ClickHouse, which holds what the extractors and derived facts make of captures: events and facts, never raw
 packets. The captures are the only permanent copy; these tables can be rebuilt from them.
 
-A unit's write for one capture is an idempotent replace: it records an attempt in runs, deletes the
-capture's rows from its tables only when an earlier run may have left some, inserts, then records done. A
-crash or a lost acknowledgement leaves the attempt, so the next run of the unit does it again and the delete
-keeps counts single, while a first ingest, or a unit whose last run wrote no rows, sends no DELETE."""
+A unit's write for one capture is an idempotent replace: it records an attempt in runs, inserts, deletes the
+capture's rows that were there before the attempt, then records done. Each table keeps every row's
+_block_number (enable_block_number_column), which grows with each insert, so the delete takes the rows at or
+below the greatest the capture had at begin: a reader sees the earlier rows until the new ones are in, then
+the new ones, never none. A crash or a lost acknowledgement leaves the attempt, so the next run of the unit
+does it again and its delete keeps counts single, while a first ingest, or a unit whose last run wrote no
+rows, sends no DELETE."""
 
 from __future__ import annotations
 
 import os
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -313,6 +317,11 @@ def now() -> int:
     return time.time_ns()
 
 
+# Every table's settings: keys may be NULL, and each row keeps the block its insert wrote, which begin reads.
+TABLE_SETTINGS = "allow_nullable_key = 1, enable_block_number_column = 1"
+BLOCKS = "enable_block_number_column = 1"
+
+
 def _create(con, name: str, cols: str, order: str, engine: str = "MergeTree", keep: bool = False) -> None:
     """A table, made if missing. One made under another ORDER BY is copied into a new one sorted by order,
     and swapped in: the same rows, read by the new key; keep leaves it for the caller (sorts()). Each process
@@ -320,7 +329,7 @@ def _create(con, name: str, cols: str, order: str, engine: str = "MergeTree", ke
     indexer and its rebuild) do not undo each other."""
     con.command(
         f"CREATE TABLE IF NOT EXISTS {name} ({cols}) ENGINE = {engine} ORDER BY ({order})"
-        " SETTINGS allow_nullable_key = 1"
+        f" SETTINGS {TABLE_SETTINGS}"
     )
     if keep or _sorting_key(con, name) == _key(order):
         return
@@ -335,7 +344,7 @@ def copy_sorted(con, name: str, into: str, order: str, engine: str) -> None:
     """Copy the table name into a new table into, under ORDER BY order: the same rows, read by the new key."""
     con.command(f"DROP TABLE IF EXISTS {into} SYNC")
     con.command(
-        f"CREATE TABLE {into} AS {name} ENGINE = {engine} ORDER BY ({order}) SETTINGS allow_nullable_key = 1"
+        f"CREATE TABLE {into} AS {name} ENGINE = {engine} ORDER BY ({order}) SETTINGS {TABLE_SETTINGS}"
     )
     con.command(f"INSERT INTO {into} SELECT * FROM {name}")
 
@@ -433,6 +442,22 @@ def setup(con, keep: bool = False) -> None:
     if not kept:
         views(con)
         whole(con)
+    keep_blocks(con)
+
+
+CAPTURE_TABLES = (
+    "SELECT DISTINCT table FROM system.columns c JOIN system.tables t ON t.database = c.database"
+    " AND t.name = c.table WHERE c.database = currentDatabase() AND c.name = 'capture_id'"
+    " AND t.engine LIKE '%MergeTree' AND NOT startsWith(t.name, '.inner')"
+)
+
+
+def keep_blocks(con) -> None:
+    """Make each table with captures' rows keep every row's _block_number through merges, as begin needs. A
+    table made before release 2.30 lacks it: its rows from before report their part's first block, which is
+    below any block an insert takes later, so the delete still takes only them."""
+    for (t,) in rows(con, CAPTURE_TABLES + " AND t.engine_full NOT LIKE {b:String}", {"b": f"%{BLOCKS}%"}):
+        con.command(f"ALTER TABLE `{t}` MODIFY SETTING {BLOCKS}")
 
 
 def pick_names(con, src: str = "names", dst: str = "names_one") -> None:
@@ -473,7 +498,7 @@ def fill_whole(con, names=tuple(WHOLE)) -> None:
         con.command(f"DROP TABLE IF EXISTS {tmp} SYNC")
         con.command(
             f"CREATE TABLE {tmp} ENGINE = MergeTree ORDER BY (zone_id, mob_name)"
-            f" SETTINGS allow_nullable_key = 1 AS {WHOLE[name]}"
+            f" SETTINGS {TABLE_SETTINGS} AS {WHOLE[name]}"
         )
         if one(con, "SELECT 1 FROM system.tables WHERE database = currentDatabase() AND name = {n:String}",
                {"n": name}):  # fmt: skip
@@ -527,7 +552,7 @@ def create_derived(con, d, name: str) -> None:
         con.command(f"DROP TABLE {name} SYNC")
     con.command(
         f"CREATE TABLE IF NOT EXISTS {name} ENGINE = {d.engine} ORDER BY ({d.order})"
-        f" SETTINGS allow_nullable_key = 1 EMPTY AS {d.sql}",
+        f" SETTINGS {TABLE_SETTINGS} EMPTY AS {d.sql}",
         parameters={"capture": ""},
     )
     have = {c for (c,) in rows(con, "SELECT name FROM system.columns WHERE database = currentDatabase()"
@@ -579,61 +604,92 @@ def _held(con, captures: list[str]) -> dict[tuple[str, str], str]:
     return {(c, u): s for c, u, s in got}
 
 
-def delete(con, table: str, captures: list[str]) -> None:
-    """Delete these captures' rows from a table, again until none are left. ClickHouse 26.8 can lose one of
-    two DELETEs that land on a table at once, when it applies both mutations in one step."""
-    sql = f"SELECT count() FROM `{table}` WHERE capture_id IN {{c:Array(String)}}"
+def delete(con, table: str, captures: list[str], upto: int | None = None) -> None:
+    """Delete these captures' rows from a table, or with upto only those at or below that _block_number,
+    again until none are left. ClickHouse 26.8 can lose one of two DELETEs that land on a table at once,
+    when it applies both mutations in one step."""
+    where = "capture_id IN {c:Array(String)}" + ("" if upto is None else " AND _block_number <= {b:UInt64}")
+    params: dict[str, object] = {"c": captures} if upto is None else {"c": captures, "b": upto}
     for _ in range(5):
-        con.command(
-            f"DELETE FROM `{table}` WHERE capture_id IN {{c:Array(String)}}", parameters={"c": captures}
-        )
-        if not one(con, sql, {"c": captures})[0]:
+        con.command(f"DELETE FROM `{table}` WHERE {where}", parameters=params)
+        if not one(con, f"SELECT count() FROM `{table}` WHERE {where}", params)[0]:
             return
     raise RuntimeError(f"{table} kept rows of {len(captures)} captures after five deletes")
 
 
-def delete_all(con, tables: dict[str, list[str]]) -> None:
-    """Delete each table's captures' rows, the tables at once: a DELETE waits on its mutation, about 0.3 s,
-    so a capture's 65 tables in turn took 11 s of a re-run's capture. One DELETE a table at a time keeps
-    clear of 26.8's lost DELETE (delete's)."""
+def delete_all(con, tables: dict[str, list[str]], upto: dict[str, int] | None = None) -> None:
+    """Delete each table's captures' rows, the tables at once, with upto each table's bound (delete's): a
+    DELETE waits on its mutation, about 0.3 s, so a capture's 65 tables in turn took 11 s of a re-run's
+    capture. One DELETE a table at a time keeps clear of 26.8's lost DELETE (delete's)."""
     with ThreadPoolExecutor(16) as pool:
-        list(pool.map(lambda t: delete(con, t, tables[t]), tables))
+        list(pool.map(lambda t: delete(con, t, tables[t], (upto or {}).get(t)), tables))
 
 
-def _clear(con, units: dict[str, list[str]]) -> None:
-    """Delete each capture's rows of its units: units maps each capture to them."""
+def _tables(units: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Each table of the units, with the captures whose rows of it go: units maps each capture to them."""
     tables: dict[str, list[str]] = {}
     for c, us in units.items():
         for t in dict.fromkeys(t for u in us for t in tables_of(u)):
             tables.setdefault(t, []).append(c)
-    delete_all(con, tables)
+    return tables
+
+
+def _clear(con, units: dict[str, list[str]]) -> None:
+    """Delete each capture's rows of its units: units maps each capture to them."""
+    delete_all(con, _tables(units))
+
+
+# Each capture begun in this process, and each of its tables whose earlier rows wait for settle: the greatest
+# _block_number they had at begin. Every insert after takes a greater one. Threads share it (Scholar's
+# pass_by begins and ends captures side by side).
+_EARLIER: dict[str, dict[str, int]] = {}
+_LOCK = threading.Lock()
+# Tables whose run writes one row a capture, a ReplacingMergeTree by capture_id that readers read with FINAL:
+# the new row takes the earlier one's place, so begin notes none and no DELETE goes. A caller adds its own
+# (Scholar's capture_pages).
+REPLACED: set[str] = set()
+
+
+def _mark(con, capture_id: str, units: list[str]) -> None:
+    """Note the greatest _block_number of the capture's rows in each table of the units, for settle. A table
+    that does not keep it (keep_blocks) is cleared now instead, as before release 2.30."""
+    tables = [t for t in _tables({capture_id: units}) if t not in REPLACED]
+    _forget(capture_id, set(tables))  # an attempt this process began and never settled
+    if not tables:
+        return
+    keeping = {t for (t,) in rows(con, "SELECT name FROM system.tables WHERE database = currentDatabase()"
+                                       " AND name IN {t:Array(String)} AND engine_full LIKE {b:String}",
+                                  {"t": tables, "b": f"%{BLOCKS}%"})}  # fmt: skip
+    if now_ := [t for t in tables if t not in keeping]:
+        delete_all(con, {t: [capture_id] for t in now_})
+    if keeping:
+        sql = " UNION ALL ".join(
+            f"SELECT '{t}', max(_block_number) FROM `{t}` WHERE capture_id = {{c:String}}" for t in keeping
+        )
+        got = {t: b for t, b in rows(con, sql, {"c": capture_id}) if b}
+        with _LOCK:
+            _EARLIER.setdefault(capture_id, {}).update(got)
 
 
 def begin(con, capture_id: str, versions: dict[str, str], decoder: str, started: int) -> None:
-    """Record an attempt at these units, and clear what an earlier run wrote. A unit whose last run wrote no
-    rows has none to clear: about half a capture's tables hold none, and a first ingest sends no DELETE."""
+    """Record an attempt at these units, and note where the rows an earlier run wrote end, for settle to
+    delete once the new ones are in. A unit whose last run wrote no rows has none: about half a capture's
+    tables hold none, and a first ingest sends no DELETE."""
     held = _held(con, [capture_id])
     _runs(
         con, {capture_id: {u: (v, None, None) for u, v in versions.items()}}, decoder, "attempting", started
     )
-    _clear(con, {capture_id: [u for u in versions if (capture_id, u) in held]})
+    _mark(con, capture_id, [u for u in versions if (capture_id, u) in held])
 
 
 def begin_many(con, units: dict[str, dict[str, str]], decoder: str, started: int) -> None:
-    """begin for many captures before any of them runs, with one DELETE a table for all: units maps each
-    capture to {unit: version}. Only units that may hold rows are touched: their attempts are recorded, their
-    rows deleted, and the attempts recorded again as having written none, so the capture's own begin sends
-    no DELETE. A DELETE waits about 0.5 s on ClickHouse's mutation scheduling, so a DELETE a table for each
-    capture took 44% of a re-index. A run stopped before it is done stays attempting, as with begin."""
+    """Record the attempts of many captures before any of them runs: units maps each capture to {unit:
+    version}. Only units that may hold rows are recorded; each capture's own begin notes where their rows
+    end, and its done deletes them once the new ones are in. A run stopped before it is done stays
+    attempting, as with begin."""
     held = _held(con, list(units))
-    clear = {c: {u: v for u, v in us.items() if (c, u) in held} for c, us in units.items()}
-
-    def attempts(n):
-        return {c: {u: (v, n, None) for u, v in us.items()} for c, us in clear.items()}
-
-    _runs(con, attempts(None), decoder, "attempting", started)
-    _clear(con, {c: list(us) for c, us in clear.items()})
-    _runs(con, attempts(0), decoder, "attempting", started)
+    clear = {c: {u: (v, None, None) for u, v in us.items() if (c, u) in held} for c, us in units.items()}
+    _runs(con, clear, decoder, "attempting", started)
 
 
 def insert(con, table: str, data: pa.Table) -> None:
@@ -641,16 +697,38 @@ def insert(con, table: str, data: pa.Table) -> None:
         con.insert_arrow(table, data)
 
 
+def settle(con, capture_id: str, units) -> None:
+    """Delete the rows of these units that an earlier run of the capture wrote, once this run's are in: a
+    unit that reads another's rows of the same capture settles it first, or it reads both."""
+    upto = _forget(capture_id, {t for u in units for t in tables_of(u)})
+    if upto:
+        delete_all(con, {t: [capture_id] for t in upto}, upto)
+
+
 def done(con, capture_id: str, units: dict[str, tuple[str, int]], decoder: str, started: int) -> None:
-    """Record these units' runs done: units maps each to (version, rows)."""
+    """Delete the earlier rows of these units (settle), then record their runs done: units maps each to
+    (version, rows). Each unit's begin ran in this process: it noted where the earlier rows end."""
+    settle(con, capture_id, units)
     _runs(con, {capture_id: {u: (v, n, None) for u, (v, n) in units.items()}}, decoder, "done", started)
 
 
+def _forget(capture_id: str, tables: set[str] | None = None) -> dict[str, int]:
+    """Take the capture's marks of these tables (all when None) out of _EARLIER, and return them."""
+    with _LOCK:
+        marks = _EARLIER.get(capture_id, {})
+        out = {t: marks.pop(t) for t in list(marks) if tables is None or t in tables}
+        if not marks:
+            _EARLIER.pop(capture_id, None)
+        return out
+
+
 def fail(con, capture_id: str, versions: dict[str, str], decoder: str, error: str, started: int = 0) -> None:
-    """Record that these units failed on a capture. A unit that failed partway keeps no rows of it; one that
-    failed before writing keeps the rows of its last good run."""
+    """Record that these units failed on a capture. A unit that failed partway keeps no rows, of this run or
+    the one before; one that failed before writing keeps the rows of its last good run."""
     held = _held(con, [capture_id])
-    _clear(con, {capture_id: [u for u in versions if held.get((capture_id, u)) == "attempting"]})
+    failed = [u for u in versions if held.get((capture_id, u)) == "attempting"]
+    _clear(con, {capture_id: failed})
+    _forget(capture_id, set(_tables({capture_id: list(versions)})))
     _runs(
         con,
         {capture_id: {u: (v, None, error[:2000]) for u, v in versions.items()}},
@@ -664,13 +742,8 @@ def drop(con, capture_id: str) -> None:
     """Remove every row of a capture: its runs, trust, and share of the mob pages with it. A fight it
     held a copy of counts in another capture's copy."""
     others = partners(con, [capture_id])
-    tables = rows(
-        con,
-        "SELECT DISTINCT table FROM system.columns c JOIN system.tables t ON t.database = c.database"
-        " AND t.name = c.table WHERE c.database = currentDatabase() AND c.name = 'capture_id'"
-        " AND t.engine LIKE '%MergeTree' AND NOT startsWith(t.name, '.inner')",
-    )
-    delete_all(con, {t: [capture_id] for (t,) in tables})
+    delete_all(con, {t: [capture_id] for (t,) in rows(con, CAPTURE_TABLES)})
+    _forget(capture_id)
     reroll(con, others)
 
 
