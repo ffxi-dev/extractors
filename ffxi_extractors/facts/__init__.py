@@ -8,6 +8,7 @@ from ffxi_extractors.facts.bestiary_mobs import BestiaryMobs
 from ffxi_extractors.facts.capture_finds import CaptureFinds
 from ffxi_extractors.facts.checks import CheckResults
 from ffxi_extractors.facts.exp_kills import ExpKills
+from ffxi_extractors.facts.magic import MagicCasts
 from ffxi_extractors.facts.melee import Melee
 from ffxi_extractors.facts.mob_events import MobEvents
 from ffxi_extractors.facts.model_actions import ModelActions
@@ -30,6 +31,7 @@ DERIVED = (
     Steals,
     QuickdrawShots,
     CheckResults,
+    MagicCasts,
     MobEvents,
     ModelActions,
     ExpKills,

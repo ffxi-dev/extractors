@@ -66,8 +66,31 @@ with half its bar or more that has not reached it.
 - **THEN** the attack row has no range and says no attack fits every hit
 
 ### Requirement: A mob page reads its estimated stats
-The bestiary_stats page query SHALL answer a mob's mob_stats rows and its mob_stats_wanted rows.
+The bestiary_stats page query SHALL answer a mob's mob_stats rows and its mob_stats_wanted rows; the
+stats_wanted query SHALL answer every mob_stats_wanted row, the research's standing list first, then the
+mobs nearest their bar, with the zone's name.
 
 #### Scenario: A row under its bar
 - **WHEN** a mob's evasion row has 475 of 500 swings
 - **THEN** it comes with sufficient false, for the page to say insufficient data
+
+### Requirement: Magic damage is recorded with the recorder's stats
+The magic_casts fact SHALL record each Blue Magic or elemental magic damage result on a mob (messages 2,
+252, 264), by anyone in view, with, on the recorder's casts, its job, INT, MND, and CHR from the last
+0x061 and whether they stood, the time of its last real gear change (the outfit), the zone's weather,
+the Vana'diel day, and its active watched Magic Atk. Bonus effects.
+
+#### Scenario: A buff after the reading
+- **WHEN** Magic Atk. Boost lands after the last 0x061 and before a cast
+- **THEN** the cast's stats are stale and mab_buffs names 190
+
+### Requirement: INT, MND, and CHR come from Blue Magic with K unknown
+mobstats SHALL fit a mob's INT, MND, or CHR from a level 99 BLU's unresisted Eyes On Me, Mind Blast, or
+Cursed Sphere under the research guide's model, K one unknown per caster, spell, mob, and outfit, each
+stat value's greatest damage of 2 casts or more taken as unresisted, casts a day or weather could raise
+left out. It SHALL keep every enemy stat for which one K explains every value exactly, labelled a model
+fit once closed, and say when the values that fit are not contiguous.
+
+#### Scenario: The guide's Alexander series
+- **WHEN** the guide's Mind Blast, Cursed Sphere, and Eyes On Me series are cast twice at each value
+- **THEN** MND 82, INT 55, and CHR 82 each lie within their rows' ranges, INT 53 to 56

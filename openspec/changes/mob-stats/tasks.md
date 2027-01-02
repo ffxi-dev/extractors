@@ -5,3 +5,7 @@
 - [x] 2.1 `melee` v2 carries the recorder's hand accuracy, DEX, checked defense, target name and level, freshness, and whether a damage cut or crit effect was on. Verify `tests/facts/test_melee.py`
 - [x] 2.2 `mobstats.fill` writes `mob_stats` from checks (exact evasion, defense bounds), hit rate, crit rate, hits taken, and Quick Draw, and `mob_stats_wanted`, whole. Verify `tests/test_mobstats_fill.py`
 - [x] 2.3 `bestiary_stats` answers a mob's rows and wants. Verify `tests/pages/test_page_stats.py`
+- [x] 3.1 `magic_casts` records each Blue Magic and elemental damage spell on a mob with the recorder's INT, MND, CHR, freshness, outfit, day, weather, and watched Magic Atk. Bonus effects. Verify `tests/facts/test_magic.py`
+- [x] 3.2 `mobstats` fits INT, MND, and CHR from Eyes On Me, Mind Blast, and Cursed Sphere with K unknown per caster, spell, mob, and outfit; the guide's Alexander series lands inside each range. Verify `tests/test_mobstats_fill.py`
+- [x] 3.3 `stats_wanted` answers the Wanted page's list, the research's first. Verify `tests/pages/test_page_stats.py`
+- [ ] 4.1 On prod after the Scholar install: a mob with exact evasion from /check, an INT/MND/CHR fit, an AGI range, Raubahn from the March 2026 captures, and Lady Lilith's MDB
