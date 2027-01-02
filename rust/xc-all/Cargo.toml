@@ -15,7 +15,7 @@ xc-engages = { path = "../extractors/engages" }
 # B2 hp and effects
 xc-hp = { path = "../extractors/hp" }
 xc-effects = { path = "../extractors/effects" }
-# B3 combat rounds: delay, fights, kills, mob_messages, immunity, defeats, evasion_skill
+# B3 combat rounds: delay, fights, kills, mob_messages, immunity, defeats, evasion_skill, checks
 xc-delay = { path = "../extractors/delay" }
 xc-fights = { path = "../extractors/fights" }
 xc-kills = { path = "../extractors/kills" }
@@ -23,6 +23,7 @@ xc-mob-messages = { path = "../extractors/mob_messages" }
 xc-immunity = { path = "../extractors/immunity" }
 xc-defeats = { path = "../extractors/defeats" }
 xc-evasion = { path = "../extractors/evasion" }
+xc-checks = { path = "../extractors/checks" }
 # B4 events: events, obtained, keyitems, experience, battlefields
 xc-events = { path = "../extractors/events" }
 xc-obtained = { path = "../extractors/obtained" }

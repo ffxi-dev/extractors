@@ -71,6 +71,18 @@
     "rows": 0,
     "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
   },
+  "RpzlAK1broNC/character": {
+    "rows": 2,
+    "sha256": "29e77e2fb802841087ed551838ea1eb8d1a11b1f7f198d69c697b04851f5e492"
+  },
+  "RpzlAK1broNC/character_gear": {
+    "rows": 1,
+    "sha256": "a289a87e9c261a61972689d5462ea1db757c3ac1276d7b464e451f11edb944b7"
+  },
+  "RpzlAK1broNC/character_params": {
+    "rows": 504,
+    "sha256": "e975f1bc3b065bee4ea324012f0940bef1d1618350a334d6974123e64a7351ab"
+  },
   "YXIPfxMfkyHC/character": {
     "rows": 1,
     "sha256": "236f0a5e5dfadc940d5a37babba015790b698daa26e13196e4cad05b93b9605f"

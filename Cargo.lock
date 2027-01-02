@@ -293,6 +293,7 @@ dependencies = [
  "xc-actions",
  "xc-battlefields",
  "xc-character",
+ "xc-checks",
  "xc-conquest",
  "xc-core",
  "xc-defeats",
@@ -336,6 +337,13 @@ dependencies = [
 
 [[package]]
 name = "xc-character"
+version = "0.1.0"
+dependencies = [
+ "xc-core",
+]
+
+[[package]]
+name = "xc-checks"
 version = "0.1.0"
 dependencies = [
  "xc-core",

@@ -32,6 +32,7 @@ COVER = (
     "PWEENJRddR1j",  # quickdraw_shots
     "REKHtyr36p1K",  # soul_plates, trapped on camera
     "rjBCnJNPPbJJ",  # soul_reflectors, soul_readings
+    "RpzlAK1broNC",  # checks, check_results
 )
 CAPTURES = ((MEMORIA, "m"), (CAPTAIN, "c"), *((DATA / f"{cid}.xicap", cid) for cid in COVER))
 # A derived fact's rows, in a fixed order.
@@ -55,6 +56,7 @@ ORDER = {
     "soul_readings": "kind, idx",
     "capture_finds": "kind, zone_id, subject, thing, fight_key",
     "quickdraw_shots": "idx, target_id",
+    "check_results": "idx",
 }
 # bestiary_mobs holds aggregate states: compare what they finalise to.
 KEY = "zone_id, mob_name, model, capture_id"

@@ -76,7 +76,7 @@ wheels = [
 
 [[package]]
 name = "ffxi-extractors"
-version = "2.25.2"
+version = "2.26.0"
 source = { editable = "." }
 dependencies = [
     { name = "clickhouse-connect" },
