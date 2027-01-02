@@ -237,6 +237,7 @@ def facts(con, fights, trust=None, characters=None):
     put(con, "bestiary_fights", [{**base, "idx": i, "end_idx": i + 1, "fight_key": 1000 + i, **f}
                                  for i, f in enumerate(fights)])  # fmt: skip
     con.command(f"INSERT INTO bestiary_mobs {BestiaryMobs.sql}", parameters={"capture": ""})
+    store.fill_whole(con)
     return con
 
 
@@ -583,6 +584,29 @@ def test_a_mob_whose_spells_all_run_fast_may_have_fast_cast(con):
     assert [tuple(x.values()) for x in mob["fast_cast"]] == [(2, 6, 0.8)]
     (orc,) = page(con, "bestiary_mob", ZONE, "Orc")
     assert orc["fast_cast"] == []
+
+
+def test_fast_cast_is_a_table_written_whole_in_place_of_the_view(con):
+    """A mob page reads Fast Cast from a table, not from a view that works out every spell's reference on each
+    read: setup makes it in place of the view an older release left, and fill_whole writes it again."""
+
+    def mob(at, name, fire, fire2):
+        times = [{"id": s, "ready": ms, "gap": None} for s, ms in ((144, fire), (145, fire2))] * 3
+        return defeat("a", at, mob_name=name, name=name, cast_times=times)
+
+    others = ("Bat", "Crab", "Eft", "Hare", "Ram")
+    fights = [mob(100 * i, name, 2000, 3000) for i, name in enumerate(others, 1)]
+    fights.append(mob(900, "Goblin", 1600, 2400))
+    facts(con, fights)
+    con.command("DROP TABLE fast_cast SYNC")
+    con.command("CREATE VIEW fast_cast AS SELECT 1 AS old")
+    store.setup(con)
+    engine = "SELECT engine FROM system.tables WHERE database = currentDatabase() AND name = 'fast_cast'"
+    assert rows(con, engine) == [("MergeTree",)]
+    assert rows(con, "SELECT mob_name, ratio FROM fast_cast") == [("Goblin", 0.8)]
+    con.command("TRUNCATE TABLE bestiary_mobs")
+    store.fill_whole(con)
+    assert rows(con, "SELECT count() FROM fast_cast") == [(0,)]
 
 
 def test_a_mob_whose_elemental_magic_alone_runs_fast_may_have_elemental_celerity(con):

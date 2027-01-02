@@ -28,8 +28,10 @@ WITH
 -- The mob's kept fights, from bestiary_fights directly: a CTE is run again at every reference, and the
 -- bestiary view's one-copy-per-fight join aggregates the whole archive each time, which put this query,
 -- alone in reading f some fifteen times, past the reader's memory. Copies of a fight share its zone and
--- mob, so the owner is found within the mob's own rows, a primary key scan.
-f AS (SELECT b.capture_id AS capture_id, b.idx AS idx, b.end_idx AS end_idx, b.mob_id AS mob_id,
+-- mob, so the owner is found within the mob's own rows, a primary key scan. MATERIALIZED runs it once where
+-- the reader's profile sets enable_materialized_cte, as Scholar's does: at each of its some fifteen
+-- references, a mob of 4,000 fights (Lady Lilith) took 5.7 GiB, once 0.6 GiB. ClickHouse ignores it elsewhere.
+f AS MATERIALIZED (SELECT b.capture_id AS capture_id, b.idx AS idx, b.end_idx AS end_idx, b.mob_id AS mob_id,
     coalesce(b.model_id, -1) AS model, b.level AS level, b.rounds AS rounds, b.first_swings AS first_swings,
     b.spells AS spells, b.idle_spells AS idle_spells, b.taken AS taken, b.tp AS tp, b.delays AS delays,
     b.tp_gain AS tp_gain

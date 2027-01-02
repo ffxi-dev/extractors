@@ -22,7 +22,7 @@ from ffxi_extractors.extract import COMMON, LENS, REPLAY, REPLAY_LEAD_MS, Column
 from ffxi_extractors.extractors import ALL
 from ffxi_extractors.facts import DERIVED
 from ffxi_extractors.facts.bestiary_mobs import partners, reroll
-from ffxi_extractors.facts.views import VIEWS
+from ffxi_extractors.facts.views import VIEWS, WHOLE
 
 LOCAL = "http://ffxi:ffxi@127.0.0.1:8123/ffxi"  # compose.yaml's
 TYPES = {
@@ -432,6 +432,7 @@ def setup(con, keep: bool = False) -> None:
             create_derived(con, d, d.tables[0].name)
     if not kept:
         views(con)
+        whole(con)
 
 
 def pick_names(con, src: str = "names", dst: str = "names_one") -> None:
@@ -451,6 +452,35 @@ def views(con) -> None:
         con.command(f"DROP VIEW IF EXISTS {view} SYNC")
     for statement in VIEWS:
         con.command(statement)
+
+
+def whole(con) -> None:
+    """Each table WHOLE names, made and filled where missing, or where a view of its name stands, as before
+    release 2.29: pages read it at once."""
+    engines = dict(rows(con, "SELECT name, engine FROM system.tables WHERE database = currentDatabase()"))
+    for name in WHOLE:
+        if engines.get(name) == "View":
+            con.command(f"DROP VIEW {name} SYNC")
+        if engines.get(name) in (None, "View"):
+            fill_whole(con, (name,))
+
+
+def fill_whole(con, names=tuple(WHOLE)) -> None:
+    """Build each table WHOLE names again from every mob, beside the live one, and swap it in, so readers
+    never see it part full. A caller runs it once captures were indexed, as it runs quickdraw.fill."""
+    for name in names:
+        tmp = f"{name}_next_{os.getpid()}"
+        con.command(f"DROP TABLE IF EXISTS {tmp} SYNC")
+        con.command(
+            f"CREATE TABLE {tmp} ENGINE = MergeTree ORDER BY (zone_id, mob_name)"
+            f" SETTINGS allow_nullable_key = 1 AS {WHOLE[name]}"
+        )
+        if one(con, "SELECT 1 FROM system.tables WHERE database = currentDatabase() AND name = {n:String}",
+               {"n": name}):  # fmt: skip
+            con.command(f"EXCHANGE TABLES {name} AND {tmp}")
+            con.command(f"DROP TABLE {tmp} SYNC")
+        else:
+            con.command(f"RENAME TABLE {tmp} TO {name}")
 
 
 def script(con, name: str) -> None:
