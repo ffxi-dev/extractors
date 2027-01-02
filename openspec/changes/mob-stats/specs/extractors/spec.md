@@ -52,7 +52,7 @@ left out; attack bounded by hits taken under the monster pDIF curves with one un
 MDB from quickdraw_mdb. No method SHALL infer a job, rank, or species, nor estimate VIT, ranged defense,
 STR, or intrinsic damage. A row reaches its bar when its samples do and it sets any limit: a bound open
 on one side stands. mob_stats_wanted SHALL hold the research's standing captures, each row with half
-its bar or more that has not reached it, and each row past its bar bounded on one side only.
+its bar or more whose samples fall short of it, and each row past its bar bounded on one side only.
 
 #### Scenario: A Fomor's check edges
 - **WHEN** a fresh neutral reply at accuracy 286 and a fresh high reply at 285 check one mob
